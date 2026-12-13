@@ -535,17 +535,17 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
 
     return (
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 dark:bg-black/70 backdrop-blur-[1px]"
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/50 dark:bg-black/70 backdrop-blur-[1px]"
         onClick={onClose}
       >
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Receipt Ready"
-          className="w-full max-w-[430px] rounded-t-[28px] bg-[#F7F9FD] dark:bg-[#171C23] border-t border-[#E4E9F2] dark:border-[#272E38] px-5 pt-4 pb-6 shadow-2xl space-y-4"
+          className="w-full sm:max-w-[500px] rounded-t-[28px] sm:rounded-[28px] bg-[#F7F9FD] dark:bg-[#171C23] border-t sm:border border-[#E4E9F2] dark:border-[#272E38] px-5 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="w-[42px] h-[4px] rounded-full bg-[#94A3B8]/80 dark:bg-[#525B68] mx-auto" />
+          <div className="sm:hidden w-[42px] h-[4px] rounded-full bg-[#94A3B8]/80 dark:bg-[#525B68] mx-auto" />
 
           <div className="flex flex-col items-center text-center pt-1">
             <div className="w-14 h-14 rounded-full bg-[#E8F8EE] dark:bg-[#113123] text-[#12A150] dark:text-[#23D160] flex items-center justify-center mb-2.5">
@@ -653,18 +653,18 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   if (activeTab === 'menu' || activeTab === 'payments_menu') {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 dark:bg-black/65 backdrop-blur-[1px] transition-opacity duration-200 motion-reduce:transition-none"
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/45 dark:bg-black/65 backdrop-blur-[1px] transition-opacity duration-200 motion-reduce:transition-none"
         onClick={onClose}
       >
         <div
           role="dialog"
           aria-modal="true"
           aria-label={contextualMenuConfig.menuTitle}
-          className="w-full max-w-[430px] rounded-t-[28px] bg-[#F7F9FD] dark:bg-[#171C23] border-t border-[#E4E9F2] dark:border-[#272E38] px-4 pt-3 pb-5 shadow-[0_-8px_30px_rgba(0,0,0,0.18)] dark:shadow-[0_-10px_36px_rgba(0,0,0,0.75)] transition-transform duration-200 ease-out motion-reduce:transition-none"
+          className="w-full sm:max-w-[520px] rounded-t-[28px] sm:rounded-[28px] bg-[#F7F9FD] dark:bg-[#171C23] border-t sm:border border-[#E4E9F2] dark:border-[#272E38] px-4 sm:px-5 pt-3 sm:pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 shadow-[0_-8px_30px_rgba(0,0,0,0.18)] dark:shadow-[0_-10px_36px_rgba(0,0,0,0.75)] transition-transform duration-200 ease-out motion-reduce:transition-none"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Top Drag Handle */}
-          <div className="w-[42px] h-[4px] rounded-full bg-[#94A3B8]/80 dark:bg-[#525B68] mx-auto mb-3.5" />
+          {/* Top Drag Handle (mobile sheet) */}
+          <div className="sm:hidden w-[42px] h-[4px] rounded-full bg-[#94A3B8]/80 dark:bg-[#525B68] mx-auto mb-3.5" />
 
           {/* Header & Active Entity Context Badge */}
           <div className="mb-3.5 px-0.5">
@@ -968,24 +968,24 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 dark:bg-black/70 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/50 dark:bg-black/70 backdrop-blur-[1px]"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={contextualMenuConfig.menuTitle}
-        className="w-full max-w-[430px] rounded-t-[28px] bg-[#F6F8FC] dark:bg-[#171C23] border-t border-[#E4E9F2] dark:border-[#272E38] max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
+        className="w-full sm:max-w-[560px] rounded-t-[28px] sm:rounded-[28px] bg-[#F6F8FC] dark:bg-[#171C23] border-t sm:border border-[#E4E9F2] dark:border-[#272E38] max-h-[92dvh] sm:max-h-[88dvh] pb-safe sm:pb-0 flex flex-col overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-[42px] h-[4px] rounded-full bg-[#94A3B8]/80 dark:bg-[#525B68] mx-auto mt-3" />
+        <div className="sm:hidden w-[42px] h-[4px] rounded-full bg-[#94A3B8]/80 dark:bg-[#525B68] mx-auto mt-3" />
 
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#E4E9F2] dark:border-[#272E38]">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setActiveTab(originMenu)}
-              className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#0145F2] dark:text-[#1E80FF] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
+              className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#0145F2] dark:text-[#1E80FF] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
               aria-label={t.common.back}
             >
               <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
@@ -996,7 +996,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   {contextualMenuConfig.menuTitle}
                 </h2>
                 {screenContext.contextLabel && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#68A2FF] text-[10.5px] font-bold truncate max-w-[140px]">
+                  <span className="px-2 py-0.5 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#68A2FF] text-[10.5px] font-bold truncate max-w-[160px]">
                     {screenContext.contextLabel}
                   </span>
                 )}
@@ -1009,7 +1009,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 flex items-center justify-center rounded-full text-[#4B5563] dark:text-[#B8C0CC] hover:bg-black/5 dark:hover:bg-white/10 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
+            className="w-11 h-11 flex items-center justify-center rounded-full text-[#4B5563] dark:text-[#B8C0CC] hover:bg-black/5 dark:hover:bg-white/10 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
             aria-label={t.common.close}
           >
             <X className="w-4 h-4" />

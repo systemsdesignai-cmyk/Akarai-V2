@@ -53,9 +53,9 @@ export class AppErrorBoundary extends React.Component<
       <div
         role="alert"
         aria-live="assertive"
-        className="min-h-screen flex items-center justify-center bg-[#EDF1F5] dark:bg-[#000000] text-[#111318] dark:text-[#FFFFFF] px-4 py-8"
+        className="min-h-dvh flex items-center justify-center bg-[#EDF1F5] dark:bg-[#000000] text-[#111318] dark:text-[#FFFFFF] px-4 py-8 pt-safe pb-safe"
       >
-        <div className="w-full max-w-[400px] rounded-[24px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] p-6 text-center space-y-4 shadow-[0_6px_24px_rgba(11,27,59,0.08)] dark:shadow-none">
+        <div className="w-full max-w-[440px] rounded-[24px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] p-6 text-center space-y-4 shadow-[0_6px_24px_rgba(11,27,59,0.08)] dark:shadow-none">
           <img
             src={resolveAssetUrl('akarai-symbol.png')}
             alt="Akarai"

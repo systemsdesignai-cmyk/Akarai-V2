@@ -19,7 +19,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { QuickAddPrefill, QuickAddTab } from '../components/QuickAddModal';
-import { useLanguagePreference } from '../components/DesignSystem';
+import { DSFAB, useLanguagePreference } from '../components/DesignSystem';
 import type {
   ApplicationSettings,
   Charge,
@@ -235,82 +235,99 @@ export const RentLedgerScreen: React.FC<{
   };
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="space-y-4 pb-6">
       {/* Header */}
-      <div className="pt-1 space-y-1">
-        <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
-          {t.payments.ledgerTitle}
-        </h1>
-        <p className="text-[13px] text-[#4B5563] dark:text-[#C4C9D1]">
-          {t.payments.ledgerSubtitle}
-        </p>
+      <div className="pt-1 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-[26px] sm:text-[30px] leading-tight font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
+            {t.payments.ledgerTitle}
+          </h1>
+          <p className="text-[13.5px] text-[#4B5563] dark:text-[#C4C9D1]">
+            {t.payments.ledgerSubtitle}
+          </p>
+        </div>
+        <Link
+          to="/payments/new"
+          className="hidden sm:inline-flex min-h-[44px] px-4 rounded-full bg-[#0145F2] hover:bg-[#0039CC] text-white text-[13px] font-semibold items-center gap-1.5 shrink-0 transition-colors"
+        >
+          <Plus className="w-4 h-4" />
+          Log Payment
+        </Link>
       </div>
 
-      {/* Monthly Billing Generator Card */}
-      <div className="rounded-[20px] p-4 bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-[10px] bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#5CA2FF] flex items-center justify-center shrink-0">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="text-[13.5px] font-bold text-[#111318] dark:text-white">
-                Monthly Rent Billing
+      {/* Top Controls Grid: Monthly Billing Generator + Tenancy Filter */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+        {/* Monthly Billing Generator Card */}
+        <div className="lg:col-span-7 rounded-[20px] p-4 bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] space-y-3 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-[11px] bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#5CA2FF] flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4" />
               </div>
-              <div className="text-[11px] text-[#626A78] dark:text-[#98A1B2]">
-                Safe &amp; idempotent — duplicates are automatically skipped
+              <div className="min-w-0">
+                <div className="text-[14px] font-bold text-[#111318] dark:text-white">
+                  Monthly Rent Billing
+                </div>
+                <div className="text-[11.5px] text-[#626A78] dark:text-[#98A1B2]">
+                  Safe &amp; idempotent — duplicates are automatically skipped
+                </div>
               </div>
             </div>
+            <Link
+              to="/payments/new"
+              className="sm:hidden min-h-[40px] px-3 rounded-full bg-[#D9F7E4] dark:bg-[#0D3820] text-[#059D23] dark:text-[#2CE058] text-[12px] font-semibold inline-flex items-center gap-1 shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Log Pay
+            </Link>
           </div>
-          <Link
-            to="/payments/new"
-            className="min-h-[38px] px-3 rounded-full bg-[#D9F7E4] dark:bg-[#0D3820] text-[#059D23] dark:text-[#2CE058] text-[12px] font-semibold inline-flex items-center gap-1 shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Log Pay
-          </Link>
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <input
+              type="month"
+              value={genPeriodMonth}
+              onChange={(e) => setGenPeriodMonth(e.target.value)}
+              className="min-h-[44px] px-3 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1E222A] text-[12.5px] font-mono text-[#111318] dark:text-white"
+              aria-label={t.payments.colPeriodKey}
+            />
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleBatchGenerateCharges}
+              className="flex-1 min-h-[44px] px-4 rounded-[14px] bg-[#0145F2] hover:bg-[#0039CC] text-white text-[13px] font-semibold disabled:opacity-60 transition-colors"
+            >
+              {submitting
+                ? t.common.saving
+                : `Generate ${formatMonthPeriodLabel(genPeriodMonth)} Rent`}
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="month"
-            value={genPeriodMonth}
-            onChange={(e) => setGenPeriodMonth(e.target.value)}
-            className="min-h-[44px] px-3 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1E222A] text-[12.5px] font-mono text-[#111318] dark:text-white"
-            aria-label={t.payments.colPeriodKey}
-          />
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={handleBatchGenerateCharges}
-            className="flex-1 min-h-[44px] px-4 rounded-[14px] bg-[#0145F2] hover:bg-[#0039CC] text-white text-[12.5px] font-semibold disabled:opacity-60"
+        {/* Tenancy Filter Selector Card */}
+        <div className="lg:col-span-5 rounded-[20px] p-4 bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] flex flex-col justify-between gap-2.5">
+          <div className="text-[12px] font-bold uppercase tracking-wider text-[#626A78] dark:text-[#98A1B2]">
+            Filter Ledger by Tenancy
+          </div>
+          <select
+            value={selectedTenancyId}
+            onChange={(e) => setSelectedTenancyId(e.target.value)}
+            className="w-full min-h-[44px] px-3.5 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1E222A] text-[13px] font-semibold text-[#111318] dark:text-white"
           >
-            {submitting
-              ? t.common.saving
-              : `Generate ${formatMonthPeriodLabel(genPeriodMonth)} Rent`}
-          </button>
+            <option value="all">
+              {t.payments.allActiveTenancies} ({tenancies.length})
+            </option>
+            {tenancies.map((tenancy) => {
+              const tenant = tenants.find((x) => x.id === tenancy.primaryTenantId);
+              const unit = units.find((u) => u.id === tenancy.unitId);
+              return (
+                <option key={tenancy.id} value={tenancy.id}>
+                  {tenancy.tenancyReference} — {tenant?.fullName} ({unit?.unitNumber})
+                </option>
+              );
+            })}
+          </select>
         </div>
       </div>
-
-      {/* Tenancy Filter Selector */}
-      <select
-        value={selectedTenancyId}
-        onChange={(e) => setSelectedTenancyId(e.target.value)}
-        className="w-full min-h-[44px] px-3.5 rounded-[16px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#FFFFFF] dark:bg-[#171A1F] text-[13px] font-semibold text-[#111318] dark:text-white"
-      >
-        <option value="all">
-          {t.payments.allActiveTenancies} ({tenancies.length})
-        </option>
-        {tenancies.map((tenancy) => {
-          const tenant = tenants.find((x) => x.id === tenancy.primaryTenantId);
-          const unit = units.find((u) => u.id === tenancy.unitId);
-          return (
-            <option key={tenancy.id} value={tenancy.id}>
-              {tenancy.tenancyReference} — {tenant?.fullName} ({unit?.unitNumber})
-            </option>
-          );
-        })}
-      </select>
 
       {actionError && !adjustingCharge && !reversingPayment && !managingDeposit && (
         <div
@@ -406,7 +423,7 @@ export const RentLedgerScreen: React.FC<{
                   </div>
 
                   {/* Derived Totals Grid */}
-                  <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2 text-xs">
                     <div className="rounded-[12px] p-2.5 bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31]">
                       <div className="text-[10.5px] text-[#626A78] dark:text-[#98A1B2]">
                         {t.payments.chargedLabel}
@@ -489,9 +506,9 @@ export const RentLedgerScreen: React.FC<{
                   </div>
                 </div>
 
-                {/* Mobile-First Charges List */}
-                <div className="p-4 space-y-4">
-                  <div className="space-y-2">
+                {/* Responsive Charges List (Mobile Cards + Desktop Table) */}
+                <div className="p-4 sm:p-5 space-y-5">
+                  <div className="space-y-2.5">
                     <h3 className="text-[11.5px] font-bold uppercase tracking-wider text-[#626A78] dark:text-[#98A1B2]">
                       {t.payments.chargesAdjustmentsHeading} ({tenancyCharges.length})
                     </h3>
@@ -500,83 +517,173 @@ export const RentLedgerScreen: React.FC<{
                         No charges billed yet.
                       </div>
                     ) : (
-                      <div className="space-y-2">
-                        {tenancyCharges.map((c) => {
-                          const netRem = Math.max(
-                            0,
-                            c.amountCents + c.adjustedCents - c.allocatedPaidCents
-                          );
-                          const isPaid = c.status === 'paid' || netRem === 0;
-                          const isOverdue = !isPaid && (c.status === 'overdue' || c.dueDate < todayIso());
+                      <>
+                        {/* Mobile & Tablet Charge Cards */}
+                        <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                          {tenancyCharges.map((c) => {
+                            const netRem = Math.max(
+                              0,
+                              c.amountCents + c.adjustedCents - c.allocatedPaidCents
+                            );
+                            const isPaid = c.status === 'paid' || netRem === 0;
+                            const isOverdue =
+                              !isPaid && (c.status === 'overdue' || c.dueDate < todayIso());
 
-                          return (
-                            <div
-                              key={c.id}
-                              className="p-3 rounded-[14px] bg-[#F5F7FA] dark:bg-[#1E222A] border border-[#E6ECF3] dark:border-[#262B31] space-y-2 text-xs"
-                            >
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                  <div className="font-bold text-[#111318] dark:text-white truncate">
-                                    {c.description}
+                            return (
+                              <div
+                                key={c.id}
+                                className="p-3 rounded-[14px] bg-[#F5F7FA] dark:bg-[#1E222A] border border-[#E6ECF3] dark:border-[#262B31] space-y-2 text-xs"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <div className="font-bold text-[#111318] dark:text-white truncate">
+                                      {c.description}
+                                    </div>
+                                    <div className="text-[11px] text-[#626A78] dark:text-[#98A1B2] mt-0.5">
+                                      Due {formatSADate(c.dueDate)} ·{' '}
+                                      <span className="font-mono">{c.periodKey}</span>
+                                    </div>
                                   </div>
-                                  <div className="text-[11px] text-[#626A78] dark:text-[#98A1B2] mt-0.5">
-                                    Due {formatSADate(c.dueDate)} ·{' '}
-                                    <span className="font-mono">{c.periodKey}</span>
-                                  </div>
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold shrink-0 ${
+                                      isPaid
+                                        ? 'bg-[#D9F7E4] dark:bg-[#0D3820] text-[#059D23] dark:text-[#2CE058]'
+                                        : isOverdue
+                                          ? 'bg-[#FEE2E4] dark:bg-[#471D23] text-[#E5252A] dark:text-[#FF7A82]'
+                                          : 'bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#5CA2FF]'
+                                    }`}
+                                  >
+                                    {c.status}
+                                  </span>
                                 </div>
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold shrink-0 ${
-                                    isPaid
-                                      ? 'bg-[#D9F7E4] dark:bg-[#0D3820] text-[#059D23] dark:text-[#2CE058]'
-                                      : isOverdue
-                                        ? 'bg-[#FEE2E4] dark:bg-[#471D23] text-[#E5252A] dark:text-[#FF7A82]'
-                                        : 'bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#5CA2FF]'
-                                  }`}
-                                >
-                                  {c.status}
-                                </span>
-                              </div>
 
-                              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#E6ECF3] dark:border-[#262B31]">
-                                <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums text-[11px]">
-                                  <span className="text-[#4B5563] dark:text-[#C4C9D1]">
-                                    Billed: <strong>{formatZAR(c.amountCents)}</strong>
-                                  </span>
-                                  <span className="text-[#059D23] dark:text-[#2CE058]">
-                                    Paid: <strong>{formatZAR(c.allocatedPaidCents)}</strong>
-                                  </span>
-                                  {netRem > 0 && (
-                                    <span className="text-[#E5252A] dark:text-[#FF7A82]">
-                                      Rem: <strong>{formatZAR(netRem)}</strong>
+                                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#E6ECF3] dark:border-[#262B31]">
+                                  <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums text-[11px]">
+                                    <span className="text-[#4B5563] dark:text-[#C4C9D1]">
+                                      Billed: <strong>{formatZAR(c.amountCents)}</strong>
                                     </span>
-                                  )}
-                                </div>
+                                    <span className="text-[#059D23] dark:text-[#2CE058]">
+                                      Paid: <strong>{formatZAR(c.allocatedPaidCents)}</strong>
+                                    </span>
+                                    {netRem > 0 && (
+                                      <span className="text-[#E5252A] dark:text-[#FF7A82]">
+                                        Rem: <strong>{formatZAR(netRem)}</strong>
+                                      </span>
+                                    )}
+                                  </div>
 
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActionError(null);
-                                    setAdjustingCharge(c);
-                                  }}
-                                  className="text-[11.5px] font-semibold text-[#0145F2] dark:text-[#5CA2FF] hover:underline shrink-0"
-                                >
-                                  {t.payments.waiveAdjustBtn}
-                                </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActionError(null);
+                                      setAdjustingCharge(c);
+                                    }}
+                                    className="text-[11.5px] font-semibold text-[#0145F2] dark:text-[#5CA2FF] hover:underline shrink-0"
+                                  >
+                                    {t.payments.waiveAdjustBtn}
+                                  </button>
+                                </div>
                               </div>
-                            </div>
-                          );
-                        })}
-                      </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Desktop Structured Charges Table */}
+                        <div className="hidden lg:block rounded-[16px] border border-[#E6ECF3] dark:border-[#262B31] overflow-hidden">
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse text-[12.5px]">
+                              <thead>
+                                <tr className="bg-[#F5F7FA] dark:bg-[#1E222A] border-b border-[#E6ECF3] dark:border-[#262B31] text-[11px] font-bold uppercase tracking-wider text-[#626A78] dark:text-[#98A1B2]">
+                                  <th className="py-2.5 px-3.5">Description</th>
+                                  <th className="py-2.5 px-3.5">Period / Due</th>
+                                  <th className="py-2.5 px-3.5">{t.common.status}</th>
+                                  <th className="py-2.5 px-3.5 text-right">Billed</th>
+                                  <th className="py-2.5 px-3.5 text-right">Paid</th>
+                                  <th className="py-2.5 px-3.5 text-right">Remaining</th>
+                                  <th className="py-2.5 px-3.5 text-right">Action</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-[#EDF1F7] dark:divide-[#242932]">
+                                {tenancyCharges.map((c) => {
+                                  const netRem = Math.max(
+                                    0,
+                                    c.amountCents + c.adjustedCents - c.allocatedPaidCents
+                                  );
+                                  const isPaid = c.status === 'paid' || netRem === 0;
+                                  const isOverdue =
+                                    !isPaid && (c.status === 'overdue' || c.dueDate < todayIso());
+                                  return (
+                                    <tr
+                                      key={c.id}
+                                      className="hover:bg-[#F9FBFE] dark:hover:bg-[#1C2027] transition-colors"
+                                    >
+                                      <td className="py-2.5 px-3.5 font-semibold text-[#111318] dark:text-white">
+                                        {c.description}
+                                      </td>
+                                      <td className="py-2.5 px-3.5 text-[#626A78] dark:text-[#98A1B2]">
+                                        <span className="font-mono">{c.periodKey}</span> · Due{' '}
+                                        {formatSADate(c.dueDate)}
+                                      </td>
+                                      <td className="py-2.5 px-3.5">
+                                        <span
+                                          className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                            isPaid
+                                              ? 'bg-[#D9F7E4] dark:bg-[#0D3820] text-[#059D23] dark:text-[#2CE058]'
+                                              : isOverdue
+                                                ? 'bg-[#FEE2E4] dark:bg-[#471D23] text-[#E5252A] dark:text-[#FF7A82]'
+                                                : 'bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#5CA2FF]'
+                                          }`}
+                                        >
+                                          {c.status}
+                                        </span>
+                                      </td>
+                                      <td className="py-2.5 px-3.5 text-right font-mono tabular-nums text-[#111318] dark:text-white">
+                                        {formatZAR(c.amountCents)}
+                                      </td>
+                                      <td className="py-2.5 px-3.5 text-right font-mono tabular-nums text-[#059D23] dark:text-[#2CE058]">
+                                        {formatZAR(c.allocatedPaidCents)}
+                                      </td>
+                                      <td
+                                        className={`py-2.5 px-3.5 text-right font-mono font-bold tabular-nums ${
+                                          netRem > 0
+                                            ? 'text-[#E5252A] dark:text-[#FF7A82]'
+                                            : 'text-[#626A78] dark:text-[#98A1B2]'
+                                        }`}
+                                      >
+                                        {formatZAR(netRem)}
+                                      </td>
+                                      <td className="py-2.5 px-3.5 text-right">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setActionError(null);
+                                            setAdjustingCharge(c);
+                                          }}
+                                          className="text-[12px] font-semibold text-[#0145F2] dark:text-[#5CA2FF] hover:underline"
+                                        >
+                                          {t.payments.waiveAdjustBtn}
+                                        </button>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </>
                     )}
                   </div>
 
-                  {/* Mobile-First Payments List */}
+                  {/* Responsive Payments List (Mobile Cards + Desktop Table) */}
                   {tenancyPayments.length > 0 && (
-                    <div className="space-y-2 pt-3 border-t border-[#E6ECF3] dark:border-[#262B31]">
+                    <div className="space-y-2.5 pt-3 border-t border-[#E6ECF3] dark:border-[#262B31]">
                       <h3 className="text-[11.5px] font-bold uppercase tracking-wider text-[#626A78] dark:text-[#98A1B2]">
                         {t.payments.recordedPaymentsReversalsHeading} ({tenancyPayments.length})
                       </h3>
-                      <div className="space-y-2">
+
+                      {/* Mobile & Tablet Payment Cards */}
+                      <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-2.5">
                         {tenancyPayments.map((p) => (
                           <div
                             key={p.id}
@@ -624,6 +731,76 @@ export const RentLedgerScreen: React.FC<{
                           </div>
                         ))}
                       </div>
+
+                      {/* Desktop Payments Table */}
+                      <div className="hidden lg:block rounded-[16px] border border-[#E6ECF3] dark:border-[#262B31] overflow-hidden">
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left border-collapse text-[12.5px]">
+                            <thead>
+                              <tr className="bg-[#F5F7FA] dark:bg-[#1E222A] border-b border-[#E6ECF3] dark:border-[#262B31] text-[11px] font-bold uppercase tracking-wider text-[#626A78] dark:text-[#98A1B2]">
+                                <th className="py-2.5 px-3.5">Date</th>
+                                <th className="py-2.5 px-3.5">Method &amp; Reference</th>
+                                <th className="py-2.5 px-3.5">Recorded By</th>
+                                <th className="py-2.5 px-3.5 text-right">Amount</th>
+                                <th className="py-2.5 px-3.5 text-right">Action</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#EDF1F7] dark:divide-[#242932]">
+                              {tenancyPayments.map((p) => (
+                                <tr
+                                  key={p.id}
+                                  className="hover:bg-[#F9FBFE] dark:hover:bg-[#1C2027] transition-colors"
+                                >
+                                  <td className="py-2.5 px-3.5 font-mono text-[#626A78] dark:text-[#98A1B2]">
+                                    {formatSADate(p.transactionDate)}
+                                  </td>
+                                  <td className="py-2.5 px-3.5 font-semibold text-[#111318] dark:text-white">
+                                    {t.domainLabels.paymentMethods[p.method] ||
+                                      PAYMENT_METHOD_LABELS[p.method]}
+                                    {p.externalReference ? (
+                                      <span className="font-mono font-normal text-[#626A78] dark:text-[#98A1B2]">
+                                        {' '}
+                                        · {p.externalReference}
+                                      </span>
+                                    ) : null}
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-[#4B5563] dark:text-[#C4C9D1]">
+                                    {p.recordedByName}
+                                  </td>
+                                  <td
+                                    className={`py-2.5 px-3.5 text-right font-mono font-bold tabular-nums ${
+                                      p.verificationStatus === 'reversed'
+                                        ? 'line-through text-[#626A78]'
+                                        : 'text-[#059D23] dark:text-[#2CE058]'
+                                    }`}
+                                  >
+                                    {formatZAR(p.amountCents)}
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right">
+                                    {p.verificationStatus !== 'reversed' ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActionError(null);
+                                          setReversingPayment(p);
+                                        }}
+                                        className="text-[#E5252A] dark:text-[#FF7A82] font-semibold inline-flex items-center gap-1 hover:underline"
+                                      >
+                                        <RotateCcw className="w-3.5 h-3.5" />
+                                        {t.payments.reverseBtn}
+                                      </button>
+                                    ) : (
+                                      <span className="text-[11.5px] text-[#626A78]">
+                                        {t.payments.reversedLabel}
+                                      </span>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -635,10 +812,10 @@ export const RentLedgerScreen: React.FC<{
 
       {/* Charge Waiver / Adjustment Modal */}
       {adjustingCharge && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4">
           <form
             onSubmit={handleApplyAdjustment}
-            className="w-full max-w-[420px] rounded-[24px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] p-5 space-y-4 text-xs"
+            className="w-full sm:max-w-[520px] max-h-[90dvh] overflow-y-auto rounded-t-[26px] sm:rounded-[26px] bg-[#FFFFFF] dark:bg-[#171A1F] border-t sm:border border-[#E6ECF3] dark:border-[#262B31] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-4 text-xs"
           >
             <div>
               <h3 className="text-[16px] font-bold text-[#111318] dark:text-white">
@@ -720,10 +897,10 @@ export const RentLedgerScreen: React.FC<{
 
       {/* Payment Reversal Modal */}
       {reversingPayment && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4">
           <form
             onSubmit={handleReversePayment}
-            className="w-full max-w-[420px] rounded-[24px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] p-5 space-y-4 text-xs"
+            className="w-full sm:max-w-[520px] max-h-[90dvh] overflow-y-auto rounded-t-[26px] sm:rounded-[26px] bg-[#FFFFFF] dark:bg-[#171A1F] border-t sm:border border-[#E6ECF3] dark:border-[#262B31] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-4 text-xs"
           >
             <h3 className="text-[16px] font-bold text-[#E5252A] dark:text-[#FF7A82]">
               {t.payments.reverseModalTitle}
@@ -780,10 +957,10 @@ export const RentLedgerScreen: React.FC<{
 
       {/* Deposit Liability Movement Modal */}
       {managingDeposit && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4">
           <form
             onSubmit={handleDepositMovement}
-            className="w-full max-w-[420px] rounded-[24px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] p-5 space-y-4 text-xs"
+            className="w-full sm:max-w-[520px] max-h-[90dvh] overflow-y-auto rounded-t-[26px] sm:rounded-[26px] bg-[#FFFFFF] dark:bg-[#171A1F] border-t sm:border border-[#E6ECF3] dark:border-[#262B31] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-4 text-xs"
           >
             <div>
               <h3 className="text-[16px] font-bold text-[#111318] dark:text-white">
@@ -988,18 +1165,18 @@ export const RecordPaymentScreen: React.FC<{
   };
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="max-w-3xl mx-auto space-y-4 pb-6">
       <div className="flex items-center gap-2 text-xs text-[#626A78] dark:text-[#98A1B2]">
         <Link
           to="/ledger"
-          className="min-h-[36px] inline-flex items-center gap-1.5 font-semibold hover:text-[#0145F2]"
+          className="min-h-[44px] inline-flex items-center gap-1.5 font-semibold hover:text-[#0145F2]"
         >
           <ArrowLeft className="w-4 h-4" />
           {t.payments.backToLedgerLink}
         </Link>
       </div>
 
-      <div className="p-4 rounded-[22px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] space-y-4">
+      <div className="p-4 sm:p-6 rounded-[22px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] space-y-4">
         <div>
           <h1 className="text-[20px] font-bold text-[#111318] dark:text-[#FFFFFF]">
             {t.payments.recordExternalTitle}
@@ -1122,7 +1299,7 @@ export const RecordPaymentScreen: React.FC<{
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-[#374151] dark:text-[#C4C9D1] mb-1">
                 {t.payments.amountReceivedZarLabel}
@@ -1150,7 +1327,7 @@ export const RecordPaymentScreen: React.FC<{
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-[#374151] dark:text-[#C4C9D1] mb-1">
                 {t.payments.paymentMethodLabel}
@@ -1365,22 +1542,32 @@ export const ReceiptsScreen: React.FC<{
   }));
 
   return (
-    <div className="w-full space-y-3.5 pb-28 relative">
+    <div className="w-full space-y-4 pb-6 relative">
       {/* Page Heading */}
-      <div className="pt-1">
-        <h1 className="text-[31px] leading-[1.12] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
-          {currentLanguage.uiStrings.paymentsTitle}
-        </h1>
-        <p className="text-[14.2px] leading-[1.35] text-[#374151] dark:text-[#C4C9D1] mt-1">
-          {currentLanguage.uiStrings.paymentsSubtitle}
-        </p>
+      <div className="pt-1 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[28px] sm:text-[31px] leading-[1.12] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
+            {currentLanguage.uiStrings.paymentsTitle}
+          </h1>
+          <p className="text-[14px] sm:text-[14.2px] leading-[1.35] text-[#374151] dark:text-[#C4C9D1] mt-1">
+            {currentLanguage.uiStrings.paymentsSubtitle}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onOpenQuickAdd?.('payment')}
+          className="hidden sm:inline-flex min-h-[44px] px-4 rounded-full bg-[#0145F2] hover:bg-[#0039CC] text-[#FFFFFF] text-[13.5px] font-semibold items-center gap-1.5 shrink-0 transition-colors"
+        >
+          <Plus className="w-4 h-4 stroke-[2.25]" />
+          {t.payments.recordIssueReceiptBtn}
+        </button>
       </div>
 
       {/* 4 Filter Pills: Overview | Received | Pending | Overdue */}
       <div
         role="tablist"
         aria-label={currentLanguage.uiStrings.paymentsTitle}
-        className="grid grid-cols-4 gap-2 pt-0.5"
+        className="grid grid-cols-2 min-[400px]:grid-cols-4 sm:flex sm:flex-wrap gap-2 pt-0.5"
       >
         {filterTabs.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -1394,7 +1581,7 @@ export const ReceiptsScreen: React.FC<{
                 setActiveTab(tab.id);
                 setShowStatementsDrawer(false);
               }}
-              className={`min-h-[44px] px-2 rounded-full text-[13px] font-semibold transition-colors whitespace-nowrap flex items-center justify-center ${
+              className={`min-h-[44px] sm:min-h-[40px] px-3 sm:px-4 rounded-full text-[13px] font-semibold transition-colors whitespace-nowrap flex items-center justify-center ${
                 isActive
                   ? 'bg-[#0145F2] text-[#FFFFFF] border border-[#0145F2] shadow-[0_2px_8px_rgba(1,69,242,0.25)]'
                   : 'bg-[#F9FBFE] dark:bg-[#171A20] text-[#111318] dark:text-[#E5E7EB] border border-[#E4E9F0] dark:border-[#262B32] shadow-[0_1px_4px_rgba(17,19,24,0.03)] dark:shadow-none hover:border-[#0145F2]/50'
@@ -1406,98 +1593,101 @@ export const ReceiptsScreen: React.FC<{
         })}
       </div>
 
-      {/* Truthful Live Rental Income Hero Card */}
-      <div className="rounded-[22px] px-4 py-3.5 bg-[#F9FBFE] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_10px_rgba(17,19,24,0.03)] dark:shadow-none flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-[13px] font-medium text-[#374151] dark:text-[#D1D5DB]">
-            {formatMonthPeriodLabel(currentPeriodKey())} · Collected
+      {/* Hero + 3-Column Live Summary Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        {/* Truthful Live Rental Income Hero Card */}
+        <div className="lg:col-span-5 rounded-[22px] px-4 py-4 bg-[#F9FBFE] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_10px_rgba(17,19,24,0.03)] dark:shadow-none flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[13px] font-medium text-[#374151] dark:text-[#D1D5DB]">
+              {formatMonthPeriodLabel(currentPeriodKey())} · Collected
+            </div>
+            <div className="text-[28px] leading-[1.1] font-bold tracking-[-0.02em] tabular-nums text-[#111318] dark:text-[#FFFFFF] mt-1">
+              {formatRandWhole(liveCollectedCents)}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 mt-2">
+              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#D9F7E4] dark:bg-[#0B3B21] text-[#059E23] dark:text-[#2CE058] text-[12px] font-semibold leading-none tabular-nums">
+                {collectionPct}%
+              </span>
+              <span className="text-[12px] text-[#374151] dark:text-[#C4C9D1] tabular-nums">
+                {validPayments.length} {validPayments.length === 1 ? 'payment' : 'payments'} recorded
+              </span>
+            </div>
           </div>
-          <div className="text-[28px] leading-[1.1] font-bold tracking-[-0.02em] tabular-nums text-[#111318] dark:text-[#FFFFFF] mt-1">
-            {formatRandWhole(liveCollectedCents)}
-          </div>
-          <div className="flex items-center gap-2 mt-2">
-            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#D9F7E4] dark:bg-[#0B3B21] text-[#059E23] dark:text-[#2CE058] text-[12px] font-semibold leading-none tabular-nums">
-              {collectionPct}%
-            </span>
-            <span className="text-[12px] text-[#374151] dark:text-[#C4C9D1] tabular-nums">
-              {validPayments.length} {validPayments.length === 1 ? 'payment' : 'payments'} recorded
-            </span>
+
+          {/* Visual Collection Progress Bars */}
+          <div className="flex items-end gap-[6px] sm:gap-[7px] h-[54px] pt-1 pr-0.5 shrink-0" aria-hidden="true">
+            <div className="w-[12px] sm:w-[14px] h-[14px] rounded-[4px] bg-[#A6C8FC] dark:bg-[#083A8C]" />
+            <div className="w-[12px] sm:w-[14px] h-[22px] rounded-[4px] bg-[#7FB0FA] dark:bg-[#0A4CB5]" />
+            <div className="w-[12px] sm:w-[14px] h-[32px] rounded-[4px] bg-[#5795F8] dark:bg-[#0D5ED8]" />
+            <div className="w-[12px] sm:w-[14px] h-[42px] rounded-[4px] bg-[#2C72F5] dark:bg-[#156EEF]" />
+            <div className="w-[12px] sm:w-[14px] h-[52px] rounded-[4px] bg-[#0145F2] dark:bg-[#1D7AFC]" />
           </div>
         </div>
 
-        {/* Visual Collection Progress Bars */}
-        <div className="flex items-end gap-[7px] h-[54px] pt-1 pr-0.5 shrink-0" aria-hidden="true">
-          <div className="w-[14px] h-[14px] rounded-[4px] bg-[#A6C8FC] dark:bg-[#083A8C]" />
-          <div className="w-[14px] h-[22px] rounded-[4px] bg-[#7FB0FA] dark:bg-[#0A4CB5]" />
-          <div className="w-[14px] h-[32px] rounded-[4px] bg-[#5795F8] dark:bg-[#0D5ED8]" />
-          <div className="w-[14px] h-[42px] rounded-[4px] bg-[#2C72F5] dark:bg-[#156EEF]" />
-          <div className="w-[14px] h-[52px] rounded-[4px] bg-[#0145F2] dark:bg-[#1D7AFC]" />
-        </div>
-      </div>
+        {/* 3-Column Live Summary Cards: Received | Pending | Overdue */}
+        <div className="lg:col-span-7 grid grid-cols-1 min-[360px]:grid-cols-3 gap-2.5">
+          <button
+            type="button"
+            onClick={() => setActiveTab('received')}
+            className="rounded-[20px] py-3 px-2.5 bg-[#F9FBFE] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] flex flex-col items-center justify-center text-center min-h-[94px] transition-transform active:scale-[0.99] hover:border-[#12A138]/40"
+          >
+            <CheckCircle2 className="w-[22px] h-[22px] text-[#12A138] dark:text-[#25D35A] stroke-[2] shrink-0" />
+            <div className="text-[16.5px] sm:text-[18px] leading-tight font-bold tabular-nums tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
+              {formatRandWhole(liveCollectedCents)}
+            </div>
+            <div className="text-[12px] text-[#374151] dark:text-[#C4C9D1] mt-0.5 font-normal">
+              {t.payments.receivedLabel}
+            </div>
+          </button>
 
-      {/* 3-Column Live Summary Cards: Received | Pending | Overdue */}
-      <div className="grid grid-cols-3 gap-2.5 pt-0.5">
-        <button
-          type="button"
-          onClick={() => setActiveTab('received')}
-          className="rounded-[20px] py-3 px-2 bg-[#F9FBFE] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] flex flex-col items-center justify-center text-center min-h-[94px] transition-transform active:scale-[0.99]"
-        >
-          <CheckCircle2 className="w-[22px] h-[22px] text-[#12A138] dark:text-[#25D35A] stroke-[2] shrink-0" />
-          <div className="text-[16.5px] leading-tight font-bold tabular-nums tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
-            {formatRandWhole(liveCollectedCents)}
-          </div>
-          <div className="text-[12px] text-[#374151] dark:text-[#C4C9D1] mt-0.5 font-normal">
-            {t.payments.receivedLabel}
-          </div>
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('pending')}
+            className="rounded-[20px] py-3 px-2.5 bg-[#F9FBFE] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] flex flex-col items-center justify-center text-center min-h-[94px] transition-transform active:scale-[0.99] hover:border-[#0145F2]/40"
+          >
+            <Clock className="w-[22px] h-[22px] text-[#0145F2] dark:text-[#1D7AFC] stroke-[2] shrink-0" />
+            <div className="text-[16.5px] sm:text-[18px] leading-tight font-bold tabular-nums tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
+              {formatRandWhole(livePendingCents)}
+            </div>
+            <div className="text-[12px] text-[#374151] dark:text-[#C4C9D1] mt-0.5 font-normal">
+              {t.payments.pendingLabel}
+            </div>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('pending')}
-          className="rounded-[20px] py-3 px-2 bg-[#F9FBFE] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] flex flex-col items-center justify-center text-center min-h-[94px] transition-transform active:scale-[0.99]"
-        >
-          <Clock className="w-[22px] h-[22px] text-[#0145F2] dark:text-[#1D7AFC] stroke-[2] shrink-0" />
-          <div className="text-[16.5px] leading-tight font-bold tabular-nums tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
-            {formatRandWhole(livePendingCents)}
-          </div>
-          <div className="text-[12px] text-[#374151] dark:text-[#C4C9D1] mt-0.5 font-normal">
-            {t.payments.pendingLabel}
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('overdue')}
-          className={`rounded-[20px] py-3 px-2 border flex flex-col items-center justify-center text-center min-h-[94px] transition-transform active:scale-[0.99] ${
-            liveOverdueCents > 0
-              ? 'bg-[#FFEEF0] dark:bg-[#2A171B] border-[#FAD6DA] dark:border-[#462127]'
-              : 'bg-[#F9FBFE] dark:bg-[#15181C] border-[#E6ECF3] dark:border-[#262B31]'
-          }`}
-        >
-          <AlertTriangle
-            className={`w-[22px] h-[22px] stroke-[2] shrink-0 ${
+          <button
+            type="button"
+            onClick={() => setActiveTab('overdue')}
+            className={`rounded-[20px] py-3 px-2.5 border flex flex-col items-center justify-center text-center min-h-[94px] transition-transform active:scale-[0.99] ${
               liveOverdueCents > 0
-                ? 'text-[#E5252A] dark:text-[#F85A5A]'
-                : 'text-[#6B7280] dark:text-[#9CA3AF]'
-            }`}
-          />
-          <div className="text-[16.5px] leading-tight font-bold tabular-nums tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
-            {formatRandWhole(liveOverdueCents)}
-          </div>
-          <div
-            className={`text-[12px] mt-0.5 font-medium ${
-              liveOverdueCents > 0
-                ? 'text-[#E5252A] dark:text-[#F85A5A]'
-                : 'text-[#374151] dark:text-[#C4C9D1]'
+                ? 'bg-[#FFEEF0] dark:bg-[#2A171B] border-[#FAD6DA] dark:border-[#462127]'
+                : 'bg-[#F9FBFE] dark:bg-[#15181C] border-[#E6ECF3] dark:border-[#262B31]'
             }`}
           >
-            {t.payments.overdueLabel}
-          </div>
-        </button>
+            <AlertTriangle
+              className={`w-[22px] h-[22px] stroke-[2] shrink-0 ${
+                liveOverdueCents > 0
+                  ? 'text-[#E5252A] dark:text-[#F85A5A]'
+                  : 'text-[#6B7280] dark:text-[#9CA3AF]'
+              }`}
+            />
+            <div className="text-[16.5px] sm:text-[18px] leading-tight font-bold tabular-nums tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
+              {formatRandWhole(liveOverdueCents)}
+            </div>
+            <div
+              className={`text-[12px] mt-0.5 font-medium ${
+                liveOverdueCents > 0
+                  ? 'text-[#E5252A] dark:text-[#F85A5A]'
+                  : 'text-[#374151] dark:text-[#C4C9D1]'
+              }`}
+            >
+              {t.payments.overdueLabel}
+            </div>
+          </button>
+        </div>
       </div>
 
       {/* Navigation Rows: Upcoming | Rent Ledger | Deposits Liability | Statements */}
-      <div className="space-y-2 pt-0.5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-0.5">
         <button
           type="button"
           onClick={() => setActiveTab('pending')}
@@ -1797,60 +1987,140 @@ export const ReceiptsScreen: React.FC<{
           </button>
         </div>
 
-        <div className="space-y-2">
-          {recentCards.length === 0 ? (
-            <div className="rounded-[18px] px-4 py-5 bg-[#F9FBFE] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] text-center text-[13px] text-[#626A78] dark:text-[#98A1B2]">
-              {t.financialsReportsSettings.noReceiptsRecorded}
-            </div>
-          ) : (
-            recentCards.map((card) => (
-              <Link
-                key={card.id}
-                to={`/receipts/${card.receiptId}`}
-                className="rounded-[18px] px-3.5 py-2.5 bg-[#F9FBFE] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] hover:border-[#0145F2]/50 transition-colors flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`w-[40px] h-[40px] rounded-full flex items-center justify-center text-[14px] font-bold tracking-[-0.01em] shrink-0 ${card.avatarClass}`}
-                  >
-                    {card.initials}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF] leading-tight truncate">
-                      {card.name}
-                    </div>
-                    <div className="text-[12.5px] text-[#374151] dark:text-[#B8C0CC] mt-0.5 truncate">
-                      {card.sublabel}
-                    </div>
-                  </div>
-                </div>
-
-                <div
-                  className={`text-[15px] font-bold tabular-nums shrink-0 pr-1 ${
-                    card.isReversal
-                      ? 'text-[#E5252A] dark:text-[#FF7A82]'
-                      : 'text-[#059D23] dark:text-[#1ED753]'
-                  }`}
+        {recentCards.length === 0 ? (
+          <div className="rounded-[18px] px-4 py-5 bg-[#F9FBFE] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] text-center text-[13px] text-[#626A78] dark:text-[#98A1B2]">
+            {t.financialsReportsSettings.noReceiptsRecorded}
+          </div>
+        ) : (
+          <>
+            {/* Mobile & Tablet Cards */}
+            <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {recentCards.map((card) => (
+                <Link
+                  key={card.id}
+                  to={`/receipts/${card.receiptId}`}
+                  className="rounded-[18px] px-3.5 py-2.5 bg-[#F9FBFE] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] hover:border-[#0145F2]/50 transition-colors flex items-center justify-between gap-3"
                 >
-                  {card.amountText}
-                </div>
-              </Link>
-            ))
-          )}
-        </div>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`w-[40px] h-[40px] rounded-full flex items-center justify-center text-[14px] font-bold tracking-[-0.01em] shrink-0 ${card.avatarClass}`}
+                    >
+                      {card.initials}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF] leading-tight truncate">
+                        {card.name}
+                      </div>
+                      <div className="text-[12.5px] text-[#374151] dark:text-[#B8C0CC] mt-0.5 truncate">
+                        {card.sublabel}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`text-[15px] font-bold tabular-nums shrink-0 pr-1 ${
+                      card.isReversal
+                        ? 'text-[#E5252A] dark:text-[#FF7A82]'
+                        : 'text-[#059D23] dark:text-[#1ED753]'
+                    }`}
+                  >
+                    {card.amountText}
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            {/* Desktop Structured Payments & Receipts Table */}
+            <div className="hidden lg:block rounded-[22px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_10px_rgba(17,19,24,0.03)] dark:shadow-none overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#E6ECF3] dark:border-[#262B31] bg-[#F9FBFE] dark:bg-[#1B1F26] text-[11.5px] font-bold uppercase tracking-wider text-[#626A78] dark:text-[#98A1B2]">
+                      <th className="py-3 px-4">Tenant</th>
+                      <th className="py-3 px-4">Unit &amp; Property</th>
+                      <th className="py-3 px-4">Receipt #</th>
+                      <th className="py-3 px-4">Date</th>
+                      <th className="py-3 px-4">Method</th>
+                      <th className="py-3 px-4 text-right">Amount</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EDF1F7] dark:divide-[#242932] text-[13px]">
+                    {sortedReceipts.slice(0, 10).map((r) => {
+                      const pay = payments.find((p) => p.id === r.paymentId);
+                      const methodLabel =
+                        t.domainLabels.paymentMethods[r.paymentMethod] ||
+                        PAYMENT_METHOD_LABELS[r.paymentMethod];
+                      return (
+                        <tr
+                          key={r.id}
+                          className="hover:bg-[#F5F8FD] dark:hover:bg-[#1C2027] transition-colors"
+                        >
+                          <td className="py-3 px-4 font-bold text-[#111318] dark:text-[#FFFFFF]">
+                            <Link
+                              to={`/receipts/${r.id}`}
+                              className="hover:text-[#0145F2] transition-colors"
+                            >
+                              {r.tenantName}
+                            </Link>
+                          </td>
+                          <td className="py-3 px-4 text-[#4B5563] dark:text-[#C4C9D1]">
+                            {r.propertyUnitLabel}
+                          </td>
+                          <td className="py-3 px-4 font-mono text-[12px] text-[#626A78] dark:text-[#98A1B2]">
+                            {r.receiptNumber}
+                          </td>
+                          <td className="py-3 px-4 text-[#4B5563] dark:text-[#C4C9D1]">
+                            {formatSADate(r.transactionDate)}
+                          </td>
+                          <td className="py-3 px-4 text-[#4B5563] dark:text-[#C4C9D1]">
+                            {methodLabel}
+                          </td>
+                          <td
+                            className={`py-3 px-4 text-right font-mono font-bold tabular-nums ${
+                              r.isCorrectionOrReversal
+                                ? 'text-[#E5252A] dark:text-[#FF7A82]'
+                                : 'text-[#059D23] dark:text-[#1ED753]'
+                            }`}
+                          >
+                            {r.isCorrectionOrReversal ? '-' : '+'}
+                            {formatRandWhole(Math.abs(r.amountCents))}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => downloadReceiptPDF(r, pay)}
+                                className="min-h-[34px] px-3 rounded-full bg-[#EBF2FE] dark:bg-[#21262D] text-[#0145F2] dark:text-[#5CA2FF] text-[11.5px] font-semibold inline-flex items-center gap-1 hover:bg-[#0145F2] hover:text-white transition-colors"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                {t.common.pdf}
+                              </button>
+                              <Link
+                                to={`/receipts/${r.id}`}
+                                className="min-h-[34px] px-3 rounded-full border border-[#E4E9F0] dark:border-[#262B32] text-[#111318] dark:text-[#FFFFFF] hover:border-[#0145F2] text-[11.5px] font-semibold inline-flex items-center gap-1 transition-colors"
+                              >
+                                View
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Unified Floating Primary Action Button (+) */}
-      <div className="fixed bottom-[92px] left-1/2 -translate-x-1/2 w-full max-w-[430px] px-4 pointer-events-none z-30 flex justify-end">
-        <button
-          type="button"
-          onClick={() => onOpenQuickAdd?.('payments_menu')}
-          aria-label={t.quickActions.paymentsTitle}
-          className="pointer-events-auto w-[56px] h-[56px] rounded-full bg-[#0145F2] hover:bg-[#0039CC] active:scale-95 text-[#FFFFFF] shadow-[0_8px_22px_rgba(1,69,242,0.42)] flex items-center justify-center transition-all"
-        >
-          <Plus className="w-7 h-7 stroke-[2.25]" />
-        </button>
-      </div>
+      <DSFAB
+        onClick={() => onOpenQuickAdd?.('payments_menu')}
+        ariaLabel={t.quickActions.paymentsTitle}
+      />
     </div>
   );
 };
@@ -1914,11 +2184,11 @@ export const ReceiptDetailScreen: React.FC<{
   };
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="max-w-3xl mx-auto space-y-4 pb-6">
       <div className="flex items-center justify-between gap-2 text-xs text-[#626A78] dark:text-[#98A1B2]">
         <Link
           to="/receipts"
-          className="min-h-[36px] inline-flex items-center gap-1.5 font-semibold hover:text-[#0145F2]"
+          className="min-h-[44px] inline-flex items-center gap-1.5 font-semibold hover:text-[#0145F2]"
         >
           <ArrowLeft className="w-4 h-4" />
           {t.payments.allReceiptsLink}
@@ -2034,7 +2304,7 @@ export const ReceiptDetailScreen: React.FC<{
                 Send Receipt on WhatsApp
               </a>
             )}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => downloadReceiptPDF(receipt, payment)}

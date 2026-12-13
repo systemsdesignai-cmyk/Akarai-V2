@@ -170,9 +170,9 @@ export default function App() {
     return (
       <div
         role="alert"
-        className="min-h-screen flex flex-col items-center justify-center p-6 bg-[#EDF1F5] dark:bg-black text-[#111318] dark:text-white"
+        className="min-h-dvh flex flex-col items-center justify-center p-4 sm:p-6 bg-[#EDF1F5] dark:bg-black text-[#111318] dark:text-white"
       >
-        <div className="w-full max-w-[390px] rounded-[22px] bg-[#FFFFFF] dark:bg-[#171B20] border border-[#FAD6DA] dark:border-[#4B2329] p-6 space-y-4 text-center shadow-sm">
+        <div className="w-full max-w-[440px] rounded-[22px] bg-[#FFFFFF] dark:bg-[#171B20] border border-[#FAD6DA] dark:border-[#4B2329] p-6 space-y-4 text-center shadow-sm">
           <img
             src={resolveAssetUrl('akarai-symbol.png')}
             alt="Akarai"
@@ -211,7 +211,7 @@ export default function App() {
 
   if (!initialized) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#FFFFFF] dark:bg-black text-[#0B1B3B] dark:text-white">
+      <div className="min-h-dvh flex flex-col items-center justify-center gap-3 bg-[#FFFFFF] dark:bg-black text-[#0B1B3B] dark:text-white p-4">
         <img
           src={resolveAssetUrl('akarai-symbol.png')}
           alt="Akarai"

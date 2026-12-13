@@ -187,17 +187,20 @@ export const CommunicationCenterScreen: React.FC<{
         backLabel={t.common.home}
       />
 
-      <DSFilterPills
-        activeId={activeTab}
-        onChange={(id) => setActiveTab(id as 'compose' | 'history')}
-        options={[
-          { id: 'compose', label: t.commsMaintDocs.tabCompose },
-          { id: 'history', label: `${t.commsMaintDocs.tabAuditLog} (${messageLogs.length})` },
-        ]}
-      />
+      <div className="lg:hidden">
+        <DSFilterPills
+          activeId={activeTab}
+          onChange={(id) => setActiveTab(id as 'compose' | 'history')}
+          options={[
+            { id: 'compose', label: t.commsMaintDocs.tabCompose },
+            { id: 'history', label: `${t.commsMaintDocs.tabAuditLog} (${messageLogs.length})` },
+          ]}
+        />
+      </div>
 
-      {activeTab === 'compose' ? (
-        <DSCard className="p-4 space-y-3.5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+      <div className={`${activeTab === 'compose' ? 'block' : 'hidden'} lg:block lg:col-span-5`}>
+        <DSCard className="p-4 sm:p-5 space-y-3.5">
           <div className="flex items-center gap-2.5">
             <div className="w-[34px] h-[34px] rounded-[10px] bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] flex items-center justify-center shrink-0">
               <MessageSquare className="w-[18px] h-[18px] stroke-[2]" />
@@ -223,7 +226,7 @@ export const CommunicationCenterScreen: React.FC<{
                   setSelectedTenantId(e.target.value);
                   setCustomBody('');
                 }}
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium focus:outline-none focus:border-[#0145F2]"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium focus:outline-none focus:border-[#0145F2]"
               >
                 {tenants.map((tenant) => (
                   <option key={tenant.id} value={tenant.id}>
@@ -233,7 +236,7 @@ export const CommunicationCenterScreen: React.FC<{
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-[12px] font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1">
                   {t.commsMaintDocs.channelLabel}
@@ -241,7 +244,7 @@ export const CommunicationCenterScreen: React.FC<{
                 <select
                   value={channel}
                   onChange={(e) => setChannel(e.target.value as CommunicationChannel)}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium focus:outline-none focus:border-[#0145F2]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium focus:outline-none focus:border-[#0145F2]"
                 >
                   <option value="whatsapp">{t.quickActions.fields.channelWhatsapp}</option>
                   <option value="in_person">{t.quickActions.fields.channelInPerson}</option>
@@ -352,10 +355,14 @@ export const CommunicationCenterScreen: React.FC<{
             </div>
           </div>
         </DSCard>
-      ) : null}
+      </div>
 
       {/* Audit Log Timeline */}
-      <div className="space-y-2.5 pt-1">
+      <div
+        className={`${
+          activeTab === 'history' ? 'block' : 'hidden'
+        } lg:block lg:col-span-7 space-y-2.5`}
+      >
         <div className="flex items-center justify-between px-0.5">
           <h2 className="text-[16px] font-bold tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF]">
             {t.commsMaintDocs.recentNoticesLogsHeading}
@@ -365,37 +372,40 @@ export const CommunicationCenterScreen: React.FC<{
           </span>
         </div>
 
-        {messageLogs.map((m) => {
-          const tenant = tenants.find((x) => x.id === m.tenantId);
-          return (
-            <DSCard key={m.id} className="p-4 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="text-[14.5px] font-bold text-[#111318] dark:text-[#FFFFFF]">
-                    {m.subject}
+        <div className="space-y-2.5">
+          {messageLogs.map((m) => {
+            const tenant = tenants.find((x) => x.id === m.tenantId);
+            return (
+              <DSCard key={m.id} className="p-4 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-[14.5px] font-bold text-[#111318] dark:text-[#FFFFFF]">
+                      {m.subject}
+                    </div>
+                    <div className="text-[12px] text-[#626A78] dark:text-[#98A1B2]">
+                      {tenant?.fullName || 'Tenant'} · {m.channel.replace('_', ' ')}
+                    </div>
                   </div>
-                  <div className="text-[12px] text-[#626A78] dark:text-[#98A1B2]">
-                    {tenant?.fullName || 'Tenant'} · {m.channel.replace('_', ' ')}
-                  </div>
+                  <DSStatusBadge
+                    variant={
+                      m.deliveryStatus === 'handed-off' || m.deliveryStatus === 'logged-offline'
+                        ? 'paid'
+                        : 'draft'
+                    }
+                    label={m.deliveryStatus}
+                  />
                 </div>
-                <DSStatusBadge
-                  variant={
-                    m.deliveryStatus === 'handed-off' || m.deliveryStatus === 'logged-offline'
-                      ? 'paid'
-                      : 'draft'
-                  }
-                  label={m.deliveryStatus}
-                />
-              </div>
-              <p className="text-[13px] text-[#111318] dark:text-[#E4E7EC] leading-relaxed">
-                {m.body}
-              </p>
-              <div className="text-[11px] text-[#626A78] dark:text-[#8E96A4] pt-0.5">
-                {formatSADateTime(m.sentOrLoggedAt)} · {m.statusEvidenceNote}
-              </div>
-            </DSCard>
-          );
-        })}
+                <p className="text-[13px] text-[#111318] dark:text-[#E4E7EC] leading-relaxed">
+                  {m.body}
+                </p>
+                <div className="text-[11px] text-[#626A78] dark:text-[#8E96A4] pt-0.5">
+                  {formatSADateTime(m.sentOrLoggedAt)} · {m.statusEvidenceNote}
+                </div>
+              </DSCard>
+            );
+          })}
+        </div>
+      </div>
       </div>
     </div>
   );
@@ -433,7 +443,7 @@ export const MaintenanceBoardScreen: React.FC<{
           <button
             type="button"
             onClick={() => onOpenQuickAdd('maintenance')}
-            className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#0145F2] text-[#FFFFFF] text-[12.5px] font-semibold flex items-center gap-1.5"
+            className="min-h-[44px] px-4 py-1.5 rounded-full bg-[#0145F2] hover:bg-[#0039CC] text-[#FFFFFF] text-[13px] font-semibold flex items-center gap-1.5 transition-colors"
           >
             <Plus className="w-4 h-4" />
             {t.commsMaintDocs.newTicketBtn}
@@ -454,7 +464,7 @@ export const MaintenanceBoardScreen: React.FC<{
       />
 
       {/* 3-Column KPI Strip */}
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2.5 sm:gap-3">
         <DSCard className="p-3.5 flex flex-col items-center text-center">
           <Wrench className="w-[20px] h-[20px] text-[#0145F2] stroke-[2]" />
           <div className="text-[21px] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1">
@@ -486,8 +496,8 @@ export const MaintenanceBoardScreen: React.FC<{
         </DSCard>
       </div>
 
-      {/* Maintenance Tickets List */}
-      <div className="space-y-2.5">
+      {/* Maintenance Tickets Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
         {filtered.map((ticket) => {
           const prop = properties.find((p) => p.id === ticket.propertyId);
           const unit = units.find((u) => u.id === ticket.unitId);
@@ -622,8 +632,10 @@ export const MaintenanceTicketDetailScreen: React.FC<{
         backLabel={t.commsMaintDocs.maintTitle}
       />
 
-      <DSCard className="p-4 space-y-3">
-        <div className="flex items-center justify-between">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+      <div className="lg:col-span-7 space-y-4">
+      <DSCard className="p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[12px] font-medium text-[#626A78] dark:text-[#98A1B2]">
             {t.commsMaintDocs.reportedByPrefix} {formatSADate(ticket.reportedDate)} · {ticket.reporterName}
           </span>
@@ -648,11 +660,11 @@ export const MaintenanceTicketDetailScreen: React.FC<{
             <div className="text-[12px] font-bold text-[#111318] dark:text-[#FFFFFF]">
               {t.commsMaintDocs.inspectionPhotoHeading}
             </div>
-            <div className="grid grid-cols-1 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {ticket.photoUrls.map((url, idx) => (
                 <div
                   key={idx}
-                  className="rounded-[14px] overflow-hidden border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] h-48 relative"
+                  className="rounded-[14px] overflow-hidden border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] h-48 sm:h-56 relative"
                 >
                   <img
                     src={resolveAssetUrl(url)}
@@ -667,8 +679,29 @@ export const MaintenanceTicketDetailScreen: React.FC<{
         )}
       </DSCard>
 
+      {/* Audit Timeline */}
+      <DSCard className="p-4 sm:p-5 space-y-2.5">
+        <h2 className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
+          {t.commsMaintDocs.statusTimelineHeading} ({events.length})
+        </h2>
+        <div className="divide-y divide-[#EDF1F7] dark:divide-[#242932] text-[12.5px]">
+          {events.map((ev) => (
+            <div key={ev.id} className="py-2.5 space-y-0.5">
+              <div className="font-bold text-[#111318] dark:text-[#FFFFFF]">
+                {t.domainLabels.maintenanceStatuses[ev.statusTo] || MAINTENANCE_STATUS_LABELS[ev.statusTo]} · {formatSADateTime(ev.eventTimestamp)}
+              </div>
+              <div className="text-[#626A78] dark:text-[#98A1B2]">{ev.note}</div>
+              <div className="text-[11px] text-[#626A78] dark:text-[#8E96A4]">
+                {t.commsMaintDocs.actorPrefix} {ev.actorName}
+              </div>
+            </div>
+          ))}
+        </div>
+      </DSCard>
+      </div>
+
       {/* Update Status & Cost Form */}
-      <DSCard className="p-4 space-y-3.5">
+      <DSCard className="lg:col-span-5 p-4 sm:p-5 space-y-3.5">
         <h2 className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF] flex items-center gap-2">
           <Wrench className="w-4 h-4 text-[#0145F2]" />
           {t.commsMaintDocs.updateTicketCostsHeading}
@@ -681,7 +714,7 @@ export const MaintenanceTicketDetailScreen: React.FC<{
             <select
               value={newStatus}
               onChange={(e) => setNewStatus(e.target.value as MaintenanceStatus)}
-              className="w-full min-h-[42px] px-3.5 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium"
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium"
             >
               <option value="reported">{t.domainLabels.maintenanceStatuses.reported}</option>
               <option value="acknowledged">{t.domainLabels.maintenanceStatuses.acknowledged}</option>
@@ -692,7 +725,7 @@ export const MaintenanceTicketDetailScreen: React.FC<{
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label className="block text-[12px] font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1">
                 {t.commsMaintDocs.contractorLabel}
@@ -701,7 +734,7 @@ export const MaintenanceTicketDetailScreen: React.FC<{
                 type="text"
                 value={contractor}
                 onChange={(e) => setContractor(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium"
+                className="w-full min-h-[44px] px-3 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium"
               />
             </div>
             <div>
@@ -713,7 +746,7 @@ export const MaintenanceTicketDetailScreen: React.FC<{
                 step="0.01"
                 value={actualCostRands}
                 onChange={(e) => setActualCostRands(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-bold"
+                className="w-full min-h-[44px] px-3 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-bold"
               />
             </div>
           </div>
@@ -746,26 +779,7 @@ export const MaintenanceTicketDetailScreen: React.FC<{
           </DSButton>
         </form>
       </DSCard>
-
-      {/* Audit Timeline */}
-      <DSCard className="p-4 space-y-2.5">
-        <h2 className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
-          {t.commsMaintDocs.statusTimelineHeading} ({events.length})
-        </h2>
-        <div className="divide-y divide-[#EDF1F7] dark:divide-[#242932] text-[12.5px]">
-          {events.map((ev) => (
-            <div key={ev.id} className="py-2.5 space-y-0.5">
-              <div className="font-bold text-[#111318] dark:text-[#FFFFFF]">
-                {t.domainLabels.maintenanceStatuses[ev.statusTo] || MAINTENANCE_STATUS_LABELS[ev.statusTo]} · {formatSADateTime(ev.eventTimestamp)}
-              </div>
-              <div className="text-[#626A78] dark:text-[#98A1B2]">{ev.note}</div>
-              <div className="text-[11px] text-[#626A78] dark:text-[#8E96A4]">
-                {t.commsMaintDocs.actorPrefix} {ev.actorName}
-              </div>
-            </div>
-          ))}
-        </div>
-      </DSCard>
+      </div>
     </div>
   );
 };
@@ -868,7 +882,7 @@ export const DocumentsScreen: React.FC<{
           <button
             type="button"
             onClick={() => setShowAddForm((prev) => !prev)}
-            className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#0145F2] text-[#FFFFFF] text-[12.5px] font-semibold flex items-center gap-1.5"
+            className="min-h-[44px] px-4 py-1.5 rounded-full bg-[#0145F2] hover:bg-[#0039CC] text-[#FFFFFF] text-[13px] font-semibold flex items-center gap-1.5 transition-colors"
           >
             <Plus className="w-4 h-4" />
             {showAddForm ? t.common.close : t.commsMaintDocs.addDocBtn}
@@ -889,7 +903,7 @@ export const DocumentsScreen: React.FC<{
       />
 
       {showAddForm && (
-        <DSCard className="p-4 space-y-3">
+        <DSCard className="p-4 sm:p-5 space-y-3 max-w-3xl">
           <div className="flex items-center gap-2.5">
             <div className="w-[34px] h-[34px] rounded-[10px] bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] flex items-center justify-center">
               <Folder className="w-[18px] h-[18px]" />
@@ -910,11 +924,11 @@ export const DocumentsScreen: React.FC<{
                 placeholder={t.commsMaintDocs.docTitlePlaceholder}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF]"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF]"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-[12px] font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1">
                   {t.common.category}
@@ -922,7 +936,7 @@ export const DocumentsScreen: React.FC<{
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as DocumentCategory)}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF]"
                 >
                   <option value="lease_agreement">{t.commsMaintDocs.tabLeases}</option>
                   <option value="inspection_report">{t.commsMaintDocs.tabInspections}</option>
@@ -939,7 +953,7 @@ export const DocumentsScreen: React.FC<{
                 <select
                   value={propId}
                   onChange={(e) => setPropId(e.target.value)}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF]"
                 >
                   {properties.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -950,7 +964,7 @@ export const DocumentsScreen: React.FC<{
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-[12px] font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1">
                   {t.commsMaintDocs.linkedTenantLabel}
@@ -1026,14 +1040,14 @@ export const DocumentsScreen: React.FC<{
         </DSCard>
       )}
 
-      {/* Document Cards */}
-      <div className="space-y-2.5">
+      {/* Document Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
         {filteredDocs.map((doc) => {
           const prop = properties.find((p) => p.id === doc.propertyId);
           const tenant = tenants.find((x) => x.id === doc.tenantId);
           const hasLocalFile = Boolean(doc.localDataUrl);
           return (
-            <DSCard key={doc.id} className="p-3.5 space-y-2">
+            <DSCard key={doc.id} className="p-3.5 space-y-2 flex flex-col justify-between">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-[38px] h-[38px] rounded-[12px] bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] flex items-center justify-center shrink-0">
@@ -1063,7 +1077,7 @@ export const DocumentsScreen: React.FC<{
                     <a
                       href={doc.localDataUrl}
                       download={doc.title.replace(/[^a-zA-Z0-9._-]+/g, '_')}
-                      className="w-[36px] h-[36px] flex items-center justify-center rounded-full text-[#0145F2] dark:text-[#68A2FF] hover:bg-[#E7F0FF] dark:hover:bg-[#132247] transition-colors"
+                      className="w-[44px] h-[44px] flex items-center justify-center rounded-full text-[#0145F2] dark:text-[#68A2FF] hover:bg-[#E7F0FF] dark:hover:bg-[#132247] transition-colors"
                       title="Download local file"
                     >
                       <Download className="w-4 h-4" />
@@ -1074,7 +1088,7 @@ export const DocumentsScreen: React.FC<{
                     onClick={() =>
                       setConfirmDeleteId((prev) => (prev === doc.id ? null : doc.id))
                     }
-                    className="w-[36px] h-[36px] flex items-center justify-center rounded-full text-[#626A78] dark:text-[#8E96A4] hover:text-[#E82C33] dark:hover:text-[#FF5A5F] hover:bg-[#FFE8E8]/50 transition-colors shrink-0"
+                    className="w-[44px] h-[44px] flex items-center justify-center rounded-full text-[#626A78] dark:text-[#8E96A4] hover:text-[#E82C33] dark:hover:text-[#FF5A5F] hover:bg-[#FFE8E8]/50 transition-colors shrink-0"
                     title={t.common.delete}
                   >
                     <Trash2 className="w-4 h-4" />

@@ -484,8 +484,8 @@ export const CinematicWelcomeExperience: React.FC<CinematicWelcomeExperienceProp
       </div>
 
       {/* Layer 5: Bottom Thumb-Zone Action Bar + Contextual B1 Pillar Preview Card */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-4 sm:px-6 pb-[max(20px,env(safe-area-inset-bottom))] flex flex-col items-center">
-        <div className="w-full max-w-[400px] flex flex-col items-center gap-2.5">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-4 sm:px-6 pb-[max(16px,env(safe-area-inset-bottom))] flex flex-col items-center">
+        <div className="w-full max-w-[440px] flex flex-col items-center gap-2 sm:gap-2.5">
           {/* Selected B1 Architectural Pillar Preview Card */}
           <AnimatePresence mode="wait">
             {settled && activePillarData && (
@@ -562,7 +562,7 @@ export const CinematicWelcomeExperience: React.FC<CinematicWelcomeExperienceProp
                   </button>
                 )}
 
-                <div className="w-full flex items-center justify-center gap-4 pt-0.5">
+                <div className="w-full flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-0.5">
                   <button
                     type="button"
                     onClick={handleCompleteWorkspace}

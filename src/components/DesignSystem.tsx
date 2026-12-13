@@ -447,10 +447,10 @@ export const DSButton: React.FC<
 }) => {
   const sizeClass =
     size === 'sm'
-      ? 'min-h-[36px] px-3.5 py-1.5 text-[12.5px]'
+      ? 'min-h-[40px] px-3.5 py-1.5 text-[12.5px]'
       : size === 'lg'
-      ? 'min-h-[46px] px-5 py-2.5 text-[14.5px]'
-      : 'min-h-[42px] px-4 py-2 text-[13.5px]';
+      ? 'min-h-[48px] px-5 py-2.5 text-[14.5px]'
+      : 'min-h-[44px] px-4 py-2 text-[13.5px]';
 
   const variantClass =
     variant === 'primary'
@@ -555,9 +555,9 @@ export function DSFilterPills<T extends string>({
 }) {
   const layoutClass =
     columns === 4
-      ? 'grid grid-cols-4 gap-2'
+      ? 'grid grid-cols-2 min-[400px]:grid-cols-4 sm:flex sm:flex-wrap gap-2'
       : columns === 3
-      ? 'grid grid-cols-3 gap-2'
+      ? 'grid grid-cols-3 sm:flex sm:flex-wrap gap-2'
       : 'flex items-center gap-2 overflow-x-auto no-scrollbar';
 
   return (
@@ -571,7 +571,7 @@ export function DSFilterPills<T extends string>({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
-            className={`h-[37px] px-3 rounded-full text-[13.5px] font-semibold transition-colors whitespace-nowrap flex items-center justify-center shrink-0 ${
+            className={`min-h-[44px] sm:min-h-[40px] px-3.5 rounded-full text-[13.5px] font-semibold transition-colors whitespace-nowrap flex items-center justify-center shrink-0 ${
               isActive
                 ? 'bg-[#0145F2] text-[#FFFFFF] border border-[#0145F2] shadow-[0_2px_8px_rgba(1,69,242,0.25)]'
                 : 'bg-[#FFFFFF] dark:bg-[#171A20] text-[#111318] dark:text-[#E5E7EB] border border-[#E4E9F0] dark:border-[#262B32] shadow-[0_1px_4px_rgba(17,19,24,0.03)] dark:shadow-none hover:border-[#0145F2]/50'
@@ -667,14 +667,14 @@ export const DSSearchBar: React.FC<{
   const { t } = useLanguagePreference();
   return (
     <div className="flex items-center gap-2.5 pt-0.5">
-      <div className="flex-1 h-[42px] rounded-full px-3.5 bg-[#EDF2F8] dark:bg-[#161A20] border border-[#E2E8F0] dark:border-[#262B32] flex items-center gap-2.5">
+      <div className="flex-1 min-h-[44px] h-[44px] rounded-full px-3.5 bg-[#EDF2F8] dark:bg-[#161A20] border border-[#E2E8F0] dark:border-[#262B32] flex items-center gap-2.5">
         <Search className="w-[17px] h-[17px] text-[#374151] dark:text-[#C4C9D1] stroke-[2] shrink-0" />
         <input
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder || t.common.searchPlaceholder}
-          className="w-full bg-transparent text-[13.5px] text-[#111318] dark:text-[#FFFFFF] placeholder:text-[#5A6270] dark:placeholder:text-[#B0B7C3] focus:outline-none"
+          className="w-full bg-transparent text-[14px] text-[#111318] dark:text-[#FFFFFF] placeholder:text-[#5A6270] dark:placeholder:text-[#B0B7C3] focus:outline-none"
         />
       </div>
       {onToggleFilter && (
@@ -682,7 +682,7 @@ export const DSSearchBar: React.FC<{
           type="button"
           onClick={onToggleFilter}
           aria-label="Toggle filter options"
-          className={`w-[42px] h-[42px] rounded-full flex items-center justify-center border transition-colors shrink-0 ${
+          className={`w-[44px] h-[44px] rounded-full flex items-center justify-center border transition-colors shrink-0 ${
             filterActive
               ? 'bg-[#0145F2] text-[#FFFFFF] border-[#0145F2]'
               : 'bg-[#F9FBFE] dark:bg-[#161A20] text-[#0145F2] dark:text-[#D1D5DB] border-[#E4E9F0] dark:border-[#262B32]'
@@ -754,7 +754,7 @@ export const DSSettingsRow: React.FC<{
   );
 
   const rowClass =
-    'w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F4F7FB] dark:hover:bg-[#1E232B] transition-colors';
+    'w-full min-h-[52px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F4F7FB] dark:hover:bg-[#1E232B] transition-colors';
 
   if (to) {
     return (
@@ -778,14 +778,13 @@ export const DSFAB: React.FC<{
   onClick: () => void;
   ariaLabel?: string;
 }> = ({ onClick, ariaLabel = 'Open Quick Actions' }) => (
-  <div className="fixed bottom-[100px] left-1/2 -translate-x-1/2 w-full max-w-[430px] px-4 pointer-events-none z-30 flex justify-end">
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={ariaLabel}
-      className="pointer-events-auto w-[56px] h-[56px] rounded-full bg-[#0145F2] hover:bg-[#0039CC] active:scale-95 text-[#FFFFFF] shadow-[0_8px_22px_rgba(1,69,242,0.42)] flex items-center justify-center transition-all"
-    >
-      <Plus className="w-7 h-7 stroke-[2.25]" />
-    </button>
-  </div>
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={ariaLabel}
+    title={ariaLabel}
+    className="fixed right-4 bottom-[calc(88px+env(safe-area-inset-bottom,0px))] sm:right-6 lg:right-8 lg:bottom-8 z-30 w-[56px] h-[56px] rounded-full bg-[#0145F2] hover:bg-[#0039CC] active:scale-95 text-[#FFFFFF] shadow-[0_8px_22px_rgba(1,69,242,0.42)] flex items-center justify-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0145F2]"
+  >
+    <Plus className="w-7 h-7 stroke-[2.25]" />
+  </button>
 );

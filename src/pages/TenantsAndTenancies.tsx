@@ -51,7 +51,7 @@ import {
   todayIso,
 } from '../utils/format';
 import type { QuickAddPrefill, QuickAddTab } from '../components/QuickAddModal';
-import { useLanguagePreference } from '../components/DesignSystem';
+import { DSFAB, useLanguagePreference } from '../components/DesignSystem';
 import { db } from '../db/database';
 
 type TenantStatusFilter = 'all' | 'paid' | 'overdue' | 'renewal';
@@ -253,22 +253,32 @@ export const TenantDirectoryScreen: React.FC<{
   ];
 
   return (
-    <div className="w-full space-y-3.5 pb-28 relative">
+    <div className="w-full space-y-4 pb-6 relative">
       {/* Page Heading */}
-      <div className="pt-1">
-        <h1 className="text-[31px] leading-[1.12] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
-          {currentLanguage.uiStrings.tenantsTitle}
-        </h1>
-        <p className="text-[14.5px] leading-[1.35] text-[#4B5563] dark:text-[#C4C9D1] mt-1">
-          {currentLanguage.uiStrings.tenantsSubtitle}
-        </p>
+      <div className="pt-1 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[28px] sm:text-[31px] leading-[1.12] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
+            {currentLanguage.uiStrings.tenantsTitle}
+          </h1>
+          <p className="text-[14px] sm:text-[14.5px] leading-[1.35] text-[#4B5563] dark:text-[#C4C9D1] mt-1">
+            {currentLanguage.uiStrings.tenantsSubtitle}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onOpenQuickAdd('tenant')}
+          className="hidden sm:inline-flex min-h-[44px] px-4 rounded-full bg-[#0145F2] hover:bg-[#0039CC] text-[#FFFFFF] text-[13.5px] font-semibold items-center gap-1.5 shrink-0 transition-colors"
+        >
+          <Plus className="w-4 h-4 stroke-[2.25]" />
+          {t.tenants.addTenantBtn}
+        </button>
       </div>
 
       {/* 4 Filter Pills: All | Paid | Overdue | Renewal */}
       <div
         role="tablist"
         aria-label={t.tenants.docFilterHeading}
-        className="grid grid-cols-4 gap-2 pt-0.5"
+        className="grid grid-cols-2 min-[400px]:grid-cols-4 sm:flex sm:flex-wrap gap-2 pt-0.5"
       >
         {statusTabs.map((tab) => {
           const isActive = statusFilter === tab.id;
@@ -279,7 +289,7 @@ export const TenantDirectoryScreen: React.FC<{
               role="tab"
               aria-selected={isActive}
               onClick={() => setStatusFilter(tab.id)}
-              className={`min-h-[44px] px-2.5 rounded-full text-[13px] font-semibold transition-colors whitespace-nowrap flex items-center justify-center ${
+              className={`min-h-[44px] sm:min-h-[40px] px-3 sm:px-4 rounded-full text-[13px] font-semibold transition-colors whitespace-nowrap flex items-center justify-center ${
                 isActive
                   ? 'bg-[#0145F2] text-[#FFFFFF] border border-[#0145F2] shadow-[0_2px_8px_rgba(1,69,242,0.25)]'
                   : 'bg-[#FFFFFF] dark:bg-[#171A20] text-[#111318] dark:text-[#E5E7EB] border border-[#E4E9F0] dark:border-[#262B32] shadow-[0_1px_4px_rgba(17,19,24,0.03)] dark:shadow-none hover:border-[#0145F2]/50'
@@ -292,43 +302,41 @@ export const TenantDirectoryScreen: React.FC<{
       </div>
 
       {/* 4-Column Truthful Live Summary Metric Cards */}
-      <div className="grid grid-cols-4 gap-2 pt-0.5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 pt-0.5">
         <button
           type="button"
           onClick={() => setStatusFilter('all')}
-          className="rounded-[20px] py-3 px-2 bg-[#F9FBFE] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.02)] dark:shadow-none flex flex-col items-center justify-start text-center min-h-[104px] transition-transform active:scale-[0.99]"
+          className="rounded-[20px] py-3 px-2.5 bg-[#F9FBFE] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.02)] dark:shadow-none flex flex-col items-center justify-center text-center min-h-[100px] sm:min-h-[104px] transition-transform active:scale-[0.99] hover:border-[#0145F2]/40"
         >
           <Users className="w-[21px] h-[21px] text-[#0145F2] dark:text-[#1D7AFC] stroke-[2] shrink-0" />
-          <div className="text-[21px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
+          <div className="text-[22px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
             {tenants.length}
           </div>
-          <div className="text-[11px] leading-[1.2] text-[#374151] dark:text-[#C4C9D1] mt-1 font-normal">
-            {t.tenants.totalTenantsLine1}
-            <br />
-            {t.tenants.totalTenantsLine2}
+          <div className="text-[11.5px] leading-[1.2] text-[#374151] dark:text-[#C4C9D1] mt-1 font-normal">
+            {t.tenants.totalTenantsLine1}{' '}
+            <span className="sm:block">{t.tenants.totalTenantsLine2}</span>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => setStatusFilter('paid')}
-          className="rounded-[20px] py-3 px-2 bg-[#F9FBFE] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.02)] dark:shadow-none flex flex-col items-center justify-start text-center min-h-[104px] transition-transform active:scale-[0.99]"
+          className="rounded-[20px] py-3 px-2.5 bg-[#F9FBFE] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.02)] dark:shadow-none flex flex-col items-center justify-center text-center min-h-[100px] sm:min-h-[104px] transition-transform active:scale-[0.99] hover:border-[#12A138]/40"
         >
           <CheckCircle2 className="w-[21px] h-[21px] text-[#12A138] dark:text-[#25D35A] stroke-[2] shrink-0" />
-          <div className="text-[21px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
+          <div className="text-[22px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
             {livePaidCount}
           </div>
-          <div className="text-[11px] leading-[1.2] text-[#374151] dark:text-[#C4C9D1] mt-1 font-normal">
-            {t.tenants.paidPeriodLine1}
-            <br />
-            {t.tenants.paidPeriodLine2}
+          <div className="text-[11.5px] leading-[1.2] text-[#374151] dark:text-[#C4C9D1] mt-1 font-normal">
+            {t.tenants.paidPeriodLine1}{' '}
+            <span className="sm:block">{t.tenants.paidPeriodLine2}</span>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => setStatusFilter('overdue')}
-          className={`rounded-[20px] py-3 px-2 border flex flex-col items-center justify-start text-center min-h-[104px] transition-transform active:scale-[0.99] ${
+          className={`rounded-[20px] py-3 px-2.5 border flex flex-col items-center justify-center text-center min-h-[100px] sm:min-h-[104px] transition-transform active:scale-[0.99] ${
             liveOverdueCount > 0
               ? 'bg-[#FFEEF0] dark:bg-[#2A171B] border-[#FAD6DA] dark:border-[#462127] shadow-[0_2px_8px_rgba(229,37,42,0.03)] dark:shadow-none'
               : 'bg-[#F9FBFE] dark:bg-[#171A1F] border-[#E6ECF3] dark:border-[#262B31]'
@@ -341,11 +349,11 @@ export const TenantDirectoryScreen: React.FC<{
                 : 'text-[#6B7280] dark:text-[#9CA3AF]'
             }`}
           />
-          <div className="text-[21px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
+          <div className="text-[22px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
             {liveOverdueCount}
           </div>
           <div
-            className={`text-[11px] leading-[1.2] mt-2 font-medium ${
+            className={`text-[11.5px] leading-[1.2] mt-1.5 font-medium ${
               liveOverdueCount > 0
                 ? 'text-[#E5252A] dark:text-[#F85A5A]'
                 : 'text-[#374151] dark:text-[#C4C9D1]'
@@ -358,16 +366,15 @@ export const TenantDirectoryScreen: React.FC<{
         <button
           type="button"
           onClick={() => setStatusFilter('renewal')}
-          className="rounded-[20px] py-3 px-2 bg-[#F9FBFE] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.02)] dark:shadow-none flex flex-col items-center justify-start text-center min-h-[104px] transition-transform active:scale-[0.99]"
+          className="rounded-[20px] py-3 px-2.5 bg-[#F9FBFE] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.02)] dark:shadow-none flex flex-col items-center justify-center text-center min-h-[100px] sm:min-h-[104px] transition-transform active:scale-[0.99] hover:border-[#7C5CFA]/40"
         >
           <Calendar className="w-[21px] h-[21px] text-[#7C5CFA] dark:text-[#9D84FF] stroke-[2] shrink-0" />
-          <div className="text-[21px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
+          <div className="text-[22px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
             {liveRenewalCount}
           </div>
-          <div className="text-[11px] leading-[1.2] text-[#374151] dark:text-[#C4C9D1] mt-1 font-normal">
-            {t.tenants.renewalDaysLine1}
-            <br />
-            {t.tenants.renewalDaysLine2}
+          <div className="text-[11.5px] leading-[1.2] text-[#374151] dark:text-[#C4C9D1] mt-1 font-normal">
+            {t.tenants.renewalDaysLine1}{' '}
+            <span className="sm:block">{t.tenants.renewalDaysLine2}</span>
           </div>
         </button>
       </div>
@@ -486,71 +493,179 @@ export const TenantDirectoryScreen: React.FC<{
           </div>
         </div>
       ) : (
-        <div className="space-y-2.5 pt-0.5">
-          {visibleTenants.map((row) => (
-            <Link
-              key={row.tenant.id}
-              to={`/tenants/${row.tenant.id}`}
-              className="group rounded-[20px] px-3.5 py-3 bg-[#F9FBFE] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.02)] dark:shadow-none hover:border-[#0145F2]/50 transition-colors flex items-center justify-between gap-3"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className={`w-[44px] h-[44px] rounded-full flex items-center justify-center text-[15px] font-bold tracking-[-0.01em] shrink-0 ${row.avatarMeta.className}`}
-                >
-                  {row.avatarMeta.initials}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[15.5px] leading-[1.22] font-bold text-[#111318] dark:text-[#FFFFFF] truncate">
-                    {row.tenant.fullName}
+        <>
+          {/* Mobile & Tablet Adaptive Card Grid */}
+          <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3 pt-0.5">
+            {visibleTenants.map((row) => (
+              <Link
+                key={row.tenant.id}
+                to={`/tenants/${row.tenant.id}`}
+                className="group rounded-[20px] px-3.5 py-3 bg-[#F9FBFE] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.02)] dark:shadow-none hover:border-[#0145F2]/50 transition-colors flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`w-[44px] h-[44px] rounded-full flex items-center justify-center text-[15px] font-bold tracking-[-0.01em] shrink-0 ${row.avatarMeta.className}`}
+                  >
+                    {row.avatarMeta.initials}
                   </div>
-                  <div className="text-[12.5px] leading-[1.3] text-[#4B5563] dark:text-[#C4C9D1] mt-0.5 truncate">
-                    {row.unitLabel} • {row.propertyLabel}
+                  <div className="min-w-0">
+                    <div className="text-[15.5px] leading-[1.22] font-bold text-[#111318] dark:text-[#FFFFFF] truncate">
+                      {row.tenant.fullName}
+                    </div>
+                    <div className="text-[12.5px] leading-[1.3] text-[#4B5563] dark:text-[#C4C9D1] mt-0.5 truncate">
+                      {row.unitLabel} • {row.propertyLabel}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <div className="flex flex-col items-end">
-                  <div className="text-[15.5px] leading-[1.2] font-bold tabular-nums text-[#111318] dark:text-[#FFFFFF]">
-                    {row.rentCents > 0 ? formatRandWhole(row.rentCents) : '—'}
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-col items-end">
+                    <div className="text-[15.5px] leading-[1.2] font-bold tabular-nums text-[#111318] dark:text-[#FFFFFF]">
+                      {row.rentCents > 0 ? formatRandWhole(row.rentCents) : '—'}
+                    </div>
+                    {row.badgeType === 'paid' && (
+                      <span className="mt-1 inline-flex items-center gap-1 px-2.5 py-[2px] rounded-full text-[11.5px] font-semibold bg-[#D9F7E4] dark:bg-[#0D3820] text-[#059D23] dark:text-[#2CE058]">
+                        <CheckCircle2 className="w-[12px] h-[12px] stroke-[2.25]" />
+                        {t.tenants.filterPaid}
+                      </span>
+                    )}
+                    {row.badgeType === 'overdue' && (
+                      <span className="mt-1 inline-flex items-center gap-1 px-2.5 py-[2px] rounded-full text-[11.5px] font-semibold bg-[#FEE2E4] dark:bg-[#471D23] text-[#E5252A] dark:text-[#FF7A82]">
+                        <AlertTriangle className="w-[12px] h-[12px] stroke-[2.25]" />
+                        {t.tenants.filterOverdue}
+                      </span>
+                    )}
+                    {row.badgeType === 'renewal' && (
+                      <span className="mt-1 inline-flex items-center gap-1 px-2.5 py-[2px] rounded-full text-[11.5px] font-semibold bg-[#DCEBFF] dark:bg-[#0E3166] text-[#0145F2] dark:text-[#5CA2FF]">
+                        <Calendar className="w-[12px] h-[12px] stroke-[2.25]" />
+                        {t.tenants.filterRenewal}
+                      </span>
+                    )}
                   </div>
-                  {row.badgeType === 'paid' && (
-                    <span className="mt-1 inline-flex items-center gap-1 px-2.5 py-[2px] rounded-full text-[11.5px] font-semibold bg-[#D9F7E4] dark:bg-[#0D3820] text-[#059D23] dark:text-[#2CE058]">
-                      <CheckCircle2 className="w-[12px] h-[12px] stroke-[2.25]" />
-                      {t.tenants.filterPaid}
-                    </span>
-                  )}
-                  {row.badgeType === 'overdue' && (
-                    <span className="mt-1 inline-flex items-center gap-1 px-2.5 py-[2px] rounded-full text-[11.5px] font-semibold bg-[#FEE2E4] dark:bg-[#471D23] text-[#E5252A] dark:text-[#FF7A82]">
-                      <AlertTriangle className="w-[12px] h-[12px] stroke-[2.25]" />
-                      {t.tenants.filterOverdue}
-                    </span>
-                  )}
-                  {row.badgeType === 'renewal' && (
-                    <span className="mt-1 inline-flex items-center gap-1 px-2.5 py-[2px] rounded-full text-[11.5px] font-semibold bg-[#DCEBFF] dark:bg-[#0E3166] text-[#0145F2] dark:text-[#5CA2FF]">
-                      <Calendar className="w-[12px] h-[12px] stroke-[2.25]" />
-                      {t.tenants.filterRenewal}
-                    </span>
-                  )}
+                  <ChevronRight className="w-[18px] h-[18px] text-[#6B7280] dark:text-[#9CA3AF] stroke-[2]" />
                 </div>
-                <ChevronRight className="w-[18px] h-[18px] text-[#6B7280] dark:text-[#9CA3AF] stroke-[2]" />
-              </div>
-            </Link>
-          ))}
-        </div>
+              </Link>
+            ))}
+          </div>
+
+          {/* Desktop Structured Tenants Table */}
+          <div className="hidden xl:block rounded-[22px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_10px_rgba(17,19,24,0.03)] dark:shadow-none overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E6ECF3] dark:border-[#262B31] bg-[#F9FBFE] dark:bg-[#1B1F26] text-[11.5px] font-bold uppercase tracking-wider text-[#626A78] dark:text-[#98A1B2]">
+                    <th className="py-3.5 px-4">{currentLanguage.uiStrings.tenantsTitle}</th>
+                    <th className="py-3.5 px-4">Unit &amp; Property</th>
+                    <th className="py-3.5 px-4">Contact</th>
+                    <th className="py-3.5 px-4 text-right">{t.tenants.monthlyRentLabel}</th>
+                    <th className="py-3.5 px-4">{t.common.status}</th>
+                    <th className="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EDF1F7] dark:divide-[#242932] text-[13.5px]">
+                  {visibleTenants.map((row) => (
+                    <tr
+                      key={row.tenant.id}
+                      className="hover:bg-[#F5F8FD] dark:hover:bg-[#1C2027] transition-colors"
+                    >
+                      <td className="py-3 px-4">
+                        <Link
+                          to={`/tenants/${row.tenant.id}`}
+                          className="flex items-center gap-3 group"
+                        >
+                          <div
+                            className={`w-[38px] h-[38px] rounded-full flex items-center justify-center text-[13.5px] font-bold shrink-0 ${row.avatarMeta.className}`}
+                          >
+                            {row.avatarMeta.initials}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-bold text-[#111318] dark:text-[#FFFFFF] group-hover:text-[#0145F2] transition-colors">
+                              {row.tenant.fullName}
+                            </div>
+                            <div className="text-[11.5px] font-mono text-[#626A78] dark:text-[#98A1B2]">
+                              {row.tenant.tenantCode}
+                            </div>
+                          </div>
+                        </Link>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-[#111318] dark:text-[#FFFFFF]">
+                          {row.unitLabel}
+                        </div>
+                        <div className="text-[12px] text-[#626A78] dark:text-[#98A1B2]">
+                          {row.propertyLabel}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="text-[#111318] dark:text-[#E5E7EB] font-medium">
+                          {row.tenant.primaryPhone || t.tenants.noneAssisted}
+                        </div>
+                        <div className="text-[11.5px] text-[#626A78] dark:text-[#98A1B2]">
+                          {row.tenant.preferredChannel.replace(/_/g, ' ')}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-[#111318] dark:text-[#FFFFFF]">
+                        {row.rentCents > 0 ? formatRandWhole(row.rentCents) : '—'}
+                      </td>
+                      <td className="py-3 px-4">
+                        {row.badgeType === 'paid' && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#D9F7E4] dark:bg-[#0D3820] text-[#059D23] dark:text-[#2CE058]">
+                            <CheckCircle2 className="w-[12px] h-[12px] stroke-[2.25]" />
+                            {t.tenants.filterPaid}
+                          </span>
+                        )}
+                        {row.badgeType === 'overdue' && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#FEE2E4] dark:bg-[#471D23] text-[#E5252A] dark:text-[#FF7A82]">
+                            <AlertTriangle className="w-[12px] h-[12px] stroke-[2.25]" />
+                            {t.tenants.filterOverdue}
+                          </span>
+                        )}
+                        {row.badgeType === 'renewal' && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#DCEBFF] dark:bg-[#0E3166] text-[#0145F2] dark:text-[#5CA2FF]">
+                            <Calendar className="w-[12px] h-[12px] stroke-[2.25]" />
+                            {t.tenants.filterRenewal}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          {row.activeTenancy && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onOpenQuickAdd('payment', {
+                                  tenancyId: row.activeTenancy!.id,
+                                  tenantId: row.tenant.id,
+                                })
+                              }
+                              className="min-h-[36px] px-3 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#5CA2FF] hover:bg-[#0145F2] hover:text-white text-[12px] font-semibold transition-colors"
+                            >
+                              Log Pay
+                            </button>
+                          )}
+                          <Link
+                            to={`/tenants/${row.tenant.id}`}
+                            className="min-h-[36px] px-3 rounded-full border border-[#E4E9F0] dark:border-[#262B32] text-[#111318] dark:text-[#FFFFFF] hover:border-[#0145F2] text-[12px] font-semibold inline-flex items-center gap-1 transition-colors"
+                          >
+                            View
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       )}
 
       {/* Unified Floating Primary Action Button (+) */}
-      <div className="fixed bottom-[92px] left-1/2 -translate-x-1/2 w-full max-w-[430px] px-4 pointer-events-none z-30 flex justify-end">
-        <button
-          type="button"
-          onClick={() => onOpenQuickAdd('menu')}
-          aria-label={t.quickActions.title}
-          className="pointer-events-auto w-[56px] h-[56px] rounded-full bg-[#0145F2] hover:bg-[#0039CC] active:scale-95 text-[#FFFFFF] shadow-[0_8px_22px_rgba(1,69,242,0.42)] flex items-center justify-center transition-all"
-        >
-          <Plus className="w-7 h-7 stroke-[2.25]" />
-        </button>
-      </div>
+      <DSFAB
+        onClick={() => onOpenQuickAdd('menu')}
+        ariaLabel={t.quickActions.title}
+      />
     </div>
   );
 };
@@ -686,12 +801,12 @@ export const TenantProfileScreen: React.FC<{
   const whatsappUrl = whatsappContact ? buildWhatsAppUrl(whatsappContact, whatsappText) : null;
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="space-y-4 pb-6">
       {/* Breadcrumb */}
       <div className="flex items-center justify-between gap-2 text-xs text-[#626A78] dark:text-[#98A1B2]">
         <Link
           to="/tenants"
-          className="min-h-[36px] inline-flex items-center gap-1.5 font-semibold hover:text-[#0145F2]"
+          className="min-h-[44px] inline-flex items-center gap-1.5 font-semibold hover:text-[#0145F2]"
         >
           <ArrowLeft className="w-4 h-4" />
           {currentLanguage.uiStrings.tenantsTitle}
@@ -699,15 +814,16 @@ export const TenantProfileScreen: React.FC<{
         <button
           type="button"
           onClick={openEditModal}
-          className="min-h-[36px] px-3 rounded-full bg-[#F9FBFE] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] text-[#0145F2] dark:text-[#5CA2FF] font-semibold inline-flex items-center gap-1.5 hover:border-[#0145F2]"
+          className="min-h-[44px] px-4 rounded-full bg-[#F9FBFE] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] text-[#0145F2] dark:text-[#5CA2FF] font-semibold inline-flex items-center gap-1.5 hover:border-[#0145F2]"
         >
           <Pencil className="w-3.5 h-3.5" />
           Edit
         </button>
       </div>
 
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
       {/* Hero Profile Card */}
-      <div className="p-4 rounded-[22px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] space-y-3.5">
+      <div className="lg:col-span-5 p-4 sm:p-5 rounded-[22px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] space-y-3.5">
         <div className="flex items-start gap-3">
           <div className="w-12 h-12 rounded-full bg-[#DAE9FD] dark:bg-[#154778] text-[#0145F2] dark:text-white flex items-center justify-center text-[16px] font-bold shrink-0">
             {getInitials(tenant.fullName)}
@@ -757,7 +873,7 @@ export const TenantProfileScreen: React.FC<{
 
         {/* Live Balance Summary Strip */}
         {primaryTenancy && primarySummary && (
-          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E6ECF3] dark:border-[#262B31]">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2 pt-2 border-t border-[#E6ECF3] dark:border-[#262B31]">
             <div className="rounded-[14px] p-2.5 bg-[#F5F7FA] dark:bg-[#1E222A] text-center">
               <div className="text-[10.5px] text-[#626A78] dark:text-[#98A1B2]">
                 {t.tenants.monthlyRentLabel}
@@ -798,7 +914,7 @@ export const TenantProfileScreen: React.FC<{
         )}
 
         {/* 3-Action Landlord Quick Bar */}
-        <div className="grid grid-cols-3 gap-2 pt-1">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2 pt-1">
           <button
             type="button"
             disabled={!primaryTenancy}
@@ -884,8 +1000,9 @@ export const TenantProfileScreen: React.FC<{
         </div>
       </div>
 
-      {/* Linked Tenancies & Communication History */}
-      <div className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] p-4 space-y-3">
+      {/* Right Column: Linked Tenancies, Comms & Identity */}
+      <div className="lg:col-span-7 space-y-4">
+      <div className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] p-4 sm:p-5 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-[14.5px] font-bold text-[#111318] dark:text-white">
             {t.tenants.tenancyCommsHeading}
@@ -985,13 +1102,15 @@ export const TenantProfileScreen: React.FC<{
           ))}
         </div>
       </div>
+      </div>
+      </div>
 
       {/* Inline Edit Tenant Modal */}
       {editOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4">
           <form
             onSubmit={handleSaveEdit}
-            className="w-full max-w-[420px] max-h-[88vh] overflow-y-auto rounded-[24px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] p-5 space-y-3.5 text-xs"
+            className="w-full sm:max-w-[540px] max-h-[90dvh] overflow-y-auto rounded-t-[26px] sm:rounded-[26px] bg-[#FFFFFF] dark:bg-[#171A1F] border-t sm:border border-[#E6ECF3] dark:border-[#262B31] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-3.5 text-xs"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-[16px] font-bold text-[#111318] dark:text-white">
@@ -1001,7 +1120,7 @@ export const TenantProfileScreen: React.FC<{
                 type="button"
                 onClick={() => setEditOpen(false)}
                 aria-label="Close"
-                className="w-9 h-9 rounded-full bg-[#F5F7FA] dark:bg-[#22262E] flex items-center justify-center text-[#4B5563] dark:text-[#C4C9D1]"
+                className="w-11 h-11 rounded-full bg-[#F5F7FA] dark:bg-[#22262E] flex items-center justify-center text-[#4B5563] dark:text-[#C4C9D1]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1029,7 +1148,7 @@ export const TenantProfileScreen: React.FC<{
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="block font-semibold text-[#374151] dark:text-[#C4C9D1] mb-1">
                   Primary Phone / WhatsApp
@@ -1057,7 +1176,7 @@ export const TenantProfileScreen: React.FC<{
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="block font-semibold text-[#374151] dark:text-[#C4C9D1] mb-1">
                   Alternative Phone
@@ -1082,7 +1201,7 @@ export const TenantProfileScreen: React.FC<{
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="block font-semibold text-[#374151] dark:text-[#C4C9D1] mb-1">
                   Email (Optional)
@@ -1172,20 +1291,20 @@ export const TenanciesScreen: React.FC<{
   const { t } = useLanguagePreference();
 
   return (
-    <div className="space-y-4 pb-24">
-      <div className="flex items-start justify-between gap-3 pt-1">
+    <div className="space-y-4 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
         <div>
-          <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
+          <h1 className="text-[26px] sm:text-[30px] leading-tight font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
             {t.tenants.tenanciesTitle}
           </h1>
-          <p className="text-[13px] text-[#4B5563] dark:text-[#C4C9D1] mt-1">
+          <p className="text-[13.5px] text-[#4B5563] dark:text-[#C4C9D1] mt-1">
             {t.tenants.tenanciesSubtitle}
           </p>
         </div>
         <button
           type="button"
           onClick={() => onOpenQuickAdd('tenancy')}
-          className="min-h-[44px] px-4 rounded-full bg-[#0145F2] hover:bg-[#0039CC] text-white text-[12.5px] font-semibold flex items-center gap-1.5 shrink-0"
+          className="min-h-[44px] px-4 rounded-full bg-[#0145F2] hover:bg-[#0039CC] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           {t.tenants.createTenancyBtn}
@@ -1198,13 +1317,13 @@ export const TenanciesScreen: React.FC<{
           <button
             type="button"
             onClick={() => onOpenQuickAdd('tenancy')}
-            className="min-h-[42px] px-4 rounded-full bg-[#0145F2] text-white font-semibold"
+            className="min-h-[44px] px-4 rounded-full bg-[#0145F2] text-white font-semibold"
           >
             {t.tenants.createTenancyBtn}
           </button>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
           {tenancies.map((tenancy) => {
             const tenant = tenants.find((x) => x.id === tenancy.primaryTenantId);
             const unit = units.find((u) => u.id === tenancy.unitId);
@@ -1249,7 +1368,7 @@ export const TenanciesScreen: React.FC<{
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-[#E6ECF3] dark:border-[#262B31] text-xs">
+                <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2 pt-2.5 border-t border-[#E6ECF3] dark:border-[#262B31] text-xs">
                   <div>
                     <div className="text-[11px] text-[#626A78] dark:text-[#98A1B2]">
                       {t.tenants.monthlyRentLabel}
@@ -1366,11 +1485,11 @@ export const TenancyDetailScreen: React.FC<{
   };
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="space-y-4 pb-6">
       <div className="flex items-center gap-2 text-xs text-[#626A78] dark:text-[#98A1B2]">
         <Link
           to="/tenancies"
-          className="min-h-[36px] inline-flex items-center gap-1.5 font-semibold hover:text-[#0145F2]"
+          className="min-h-[44px] inline-flex items-center gap-1.5 font-semibold hover:text-[#0145F2]"
         >
           <ArrowLeft className="w-4 h-4" />
           {t.appShell.moreToolsItems.tenanciesLeases}
@@ -1386,13 +1505,14 @@ export const TenancyDetailScreen: React.FC<{
         <strong>{t.tenants.legalNoticeTitle}:</strong> {t.tenants.legalNoticeBody}
       </div>
 
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
       {/* Agreement Header Card */}
-      <div className="p-4 rounded-[22px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] space-y-3.5">
+      <div className="lg:col-span-7 p-4 sm:p-5 rounded-[22px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] space-y-3.5">
         <div className="space-y-1">
           <div className="text-[11px] font-mono text-[#626A78] dark:text-[#98A1B2]">
             {tenancy.tenancyReference} · {tenancy.leaseCategory.replace(/_/g, ' ')}
           </div>
-          <h1 className="text-[19px] leading-tight font-bold text-[#111318] dark:text-[#FFFFFF]">
+          <h1 className="text-[19px] sm:text-[22px] leading-tight font-bold text-[#111318] dark:text-[#FFFFFF]">
             {tenant?.fullName || 'Tenant'} — {property?.name} ({unit?.unitNumber})
           </h1>
           <div className="text-[12px] text-[#626A78] dark:text-[#98A1B2]">
@@ -1408,7 +1528,7 @@ export const TenancyDetailScreen: React.FC<{
         </div>
 
         {/* Derived Balance + Deposit Strip */}
-        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E6ECF3] dark:border-[#262B31]">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2 pt-2 border-t border-[#E6ECF3] dark:border-[#262B31]">
           <div className="rounded-[14px] p-2.5 bg-[#F5F7FA] dark:bg-[#1E222A] text-center">
             <div className="text-[10.5px] text-[#626A78] dark:text-[#98A1B2]">
               {t.tenants.monthlyRentLabel}
@@ -1492,8 +1612,8 @@ export const TenancyDetailScreen: React.FC<{
       </div>
 
       {/* Occupants & Agreement Versions */}
-      <div className="space-y-3">
-        <div className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] p-4 space-y-2.5">
+      <div className="lg:col-span-5 space-y-4">
+        <div className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] p-4 sm:p-5 space-y-2.5">
           <h2 className="text-[14.5px] font-bold text-[#111318] dark:text-white">
             {t.tenants.authorizedOccupantsHeading}
           </h2>
@@ -1509,7 +1629,7 @@ export const TenancyDetailScreen: React.FC<{
           </div>
         </div>
 
-        <div className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] p-4 space-y-2.5">
+        <div className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] p-4 sm:p-5 space-y-2.5">
           <h2 className="text-[14.5px] font-bold text-[#111318] dark:text-white">
             {t.tenants.agreementVersionsHeading}
           </h2>
@@ -1526,6 +1646,7 @@ export const TenancyDetailScreen: React.FC<{
             ))}
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

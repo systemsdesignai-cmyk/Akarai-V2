@@ -37,7 +37,7 @@ import {
 } from '../utils/format';
 import { updatePropertyRecord, updateUnitRecord } from '../services/domainService';
 import type { QuickAddPrefill, QuickAddTab } from '../components/QuickAddModal';
-import { tFormat, useLanguagePreference } from '../components/DesignSystem';
+import { DSFAB, tFormat, useLanguagePreference } from '../components/DesignSystem';
 import { resolveAssetUrl } from '../utils/assetUrl';
 
 type PropertyFilterTab = 'all' | 'occupied' | 'vacant' | 'overdue';
@@ -140,20 +140,31 @@ export const PropertyDirectoryScreen: React.FC<{
   ];
 
   return (
-    <div className="w-full space-y-4 pb-28 relative">
-      <div className="pt-1">
-        <h1 className="text-[31px] leading-[1.12] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
-          {currentLanguage.uiStrings.propertiesTitle}
-        </h1>
-        <p className="text-[14.5px] leading-[1.35] text-[#5A606D] dark:text-[#A1A1AA] mt-1">
-          {currentLanguage.uiStrings.propertiesSubtitle}
-        </p>
+    <div className="w-full space-y-4 lg:space-y-5 pb-6 relative">
+      <div className="pt-1 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h1 className="text-[30px] sm:text-[32px] leading-[1.12] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
+            {currentLanguage.uiStrings.propertiesTitle}
+          </h1>
+          <p className="text-[14.5px] leading-[1.35] text-[#5A606D] dark:text-[#A1A1AA] mt-1">
+            {currentLanguage.uiStrings.propertiesSubtitle}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onOpenQuickAdd('property')}
+          className="hidden sm:inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full bg-[#0145F2] hover:bg-[#0039CC] text-[#FFFFFF] text-[13.5px] font-semibold shadow-[0_2px_8px_rgba(1,69,242,0.22)] shrink-0"
+        >
+          <Plus className="w-4 h-4 stroke-[2.4]" />
+          <span>{t.properties.addPropertyBtn}</span>
+        </button>
       </div>
 
       <div
         role="tablist"
         aria-label="Filter properties by occupancy or overdue status"
-        className="grid grid-cols-4 gap-2 pt-0.5"
+        className="grid grid-cols-2 min-[400px]:grid-cols-4 sm:flex sm:flex-wrap gap-2 pt-0.5"
       >
         {filterOptions.map((tab) => {
           const isActive = activeFilter === tab.id;
@@ -164,7 +175,7 @@ export const PropertyDirectoryScreen: React.FC<{
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveFilter(tab.id)}
-              className={`min-h-[44px] px-2.5 rounded-full text-[13px] font-semibold transition-colors whitespace-nowrap flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2] ${
+              className={`min-h-[44px] sm:min-h-[40px] px-4 rounded-full text-[13px] font-semibold transition-colors whitespace-nowrap flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2] ${
                 isActive
                   ? 'bg-[#0145F2] text-[#FFFFFF] border border-[#0145F2] shadow-[0_2px_8px_rgba(1,69,242,0.25)]'
                   : 'bg-[#FFFFFF] dark:bg-[#0D0E10] text-[#111318] dark:text-[#E4E4E7] border border-[#E4E9F0] dark:border-[#222428] shadow-[0_1px_4px_rgba(17,19,24,0.03)] dark:shadow-none hover:border-[#0145F2]/50'
@@ -176,8 +187,8 @@ export const PropertyDirectoryScreen: React.FC<{
         })}
       </div>
 
-      {/* D. Property Overview — Three Compact Metric Cards */}
-      <div className="grid grid-cols-3 gap-2.5 pt-0.5">
+      {/* D. Property Overview — Three Responsive Metric Cards */}
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4 pt-0.5">
         {/* 1. Total Properties */}
         <div className="rounded-[20px] p-3.5 bg-[#FFFFFF] dark:bg-[#0E0F11] border border-[#E6EBF2] dark:border-[#222428] shadow-[0_2px_10px_rgba(17,19,24,0.03)] dark:shadow-none flex flex-col justify-between min-h-[112px]">
           <div className="w-[34px] h-[34px] rounded-[10px] bg-[#CCE0FC] dark:bg-[#042D7D] flex items-center justify-center text-[#0145F2] dark:text-[#E2ECFF]">
@@ -273,7 +284,7 @@ export const PropertyDirectoryScreen: React.FC<{
           </div>
         </div>
       ) : (
-        <div className="space-y-2.5 pt-0.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 pt-0.5">
           {filteredRows.map(
             ({
               property,
@@ -361,20 +372,11 @@ export const PropertyDirectoryScreen: React.FC<{
         </div>
       )}
 
-      {/* Unified Circular Electric-Blue Floating Action Button ("+") */}
-      <div className="fixed bottom-[92px] left-0 right-0 z-30 pointer-events-none">
-        <div className="max-w-[430px] mx-auto px-4 flex justify-end">
-          <button
-            type="button"
-            onClick={() => onOpenQuickAdd('menu')}
-            aria-label={t.dashboard.openQuickActionsAria}
-            title={t.quickActions.title}
-            className="pointer-events-auto w-[56px] h-[56px] rounded-full bg-[#0145F2] hover:bg-[#0139C9] active:scale-95 text-[#FFFFFF] shadow-[0_6px_20px_rgba(1,69,242,0.4)] flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0145F2]"
-          >
-            <Plus className="w-[27px] h-[27px] stroke-[2.2]" />
-          </button>
-        </div>
-      </div>
+      {/* Unified Viewport-Anchored Floating Action Button ("+") */}
+      <DSFAB
+        onClick={() => onOpenQuickAdd('menu')}
+        ariaLabel={t.dashboard.openQuickActionsAria}
+      />
     </div>
   );
 };
@@ -467,14 +469,14 @@ export const PropertyDetailScreen: React.FC<{
         </span>
       </div>
 
-      <div className="p-4 rounded-[20px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E4E9F0] dark:border-[#262B31] space-y-3.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+      <div className="p-4 sm:p-5 rounded-[20px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E4E9F0] dark:border-[#262B31] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="flex items-start justify-between gap-3 flex-1 min-w-0">
+          <div className="flex items-center gap-3.5 min-w-0">
             {property.thumbnailUrl && (
               <img
                 src={resolveAssetUrl(property.thumbnailUrl)}
                 alt={property.name}
-                className="w-16 h-14 rounded-xl object-cover shrink-0"
+                className="w-16 h-14 sm:w-20 sm:h-16 rounded-xl object-cover shrink-0"
               />
             )}
             <div className="space-y-0.5 min-w-0">
@@ -482,10 +484,10 @@ export const PropertyDetailScreen: React.FC<{
                 {t.domainLabels.propertyCategories[property.category] ||
                   PROPERTY_CATEGORY_LABELS[property.category]}
               </div>
-              <h1 className="text-[19px] font-bold text-[#111318] dark:text-[#FFFFFF] leading-tight">
+              <h1 className="text-[19px] sm:text-[23px] font-bold text-[#111318] dark:text-[#FFFFFF] leading-tight">
                 {property.name}
               </h1>
-              <div className="text-[12px] text-[#5A606D] dark:text-[#D4D4D8]">
+              <div className="text-[12.5px] text-[#5A606D] dark:text-[#D4D4D8]">
                 {property.streetAddress}, {property.suburb}, {property.city}
               </div>
             </div>
@@ -495,17 +497,17 @@ export const PropertyDetailScreen: React.FC<{
             type="button"
             onClick={openEditModal}
             aria-label="Edit property details"
-            className="w-10 h-10 rounded-full bg-[#EDF1F5] dark:bg-[#232830] text-[#0145F2] dark:text-[#68A2FF] flex items-center justify-center shrink-0 hover:bg-[#DDE7F8]"
+            className="w-11 h-11 rounded-full bg-[#EDF1F5] dark:bg-[#232830] text-[#0145F2] dark:text-[#68A2FF] flex items-center justify-center shrink-0 hover:bg-[#DDE7F8]"
           >
             <Pencil className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => onOpenQuickAdd('unit', { propertyId: property.id })}
-            className="min-h-[44px] px-3.5 rounded-[14px] bg-[#0145F2] hover:bg-[#0039CC] text-[#FFFFFF] text-[12.5px] font-bold flex items-center justify-center gap-1.5"
+            className="min-h-[44px] px-4 rounded-[14px] bg-[#0145F2] hover:bg-[#0039CC] text-[#FFFFFF] text-[13px] font-bold flex items-center justify-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
             <span>{t.properties.addUnitBtn}</span>
@@ -513,16 +515,16 @@ export const PropertyDetailScreen: React.FC<{
           <button
             type="button"
             onClick={() => onOpenQuickAdd('expense', { propertyId: property.id })}
-            className="min-h-[44px] px-3.5 rounded-[14px] border border-[#E4E9F0] dark:border-[#262B31] bg-[#F9FBFE] dark:bg-[#1E242D] text-[12.5px] font-semibold text-[#111318] dark:text-white"
+            className="min-h-[44px] px-4 rounded-[14px] border border-[#E4E9F0] dark:border-[#262B31] bg-[#F9FBFE] dark:bg-[#1E242D] text-[13px] font-semibold text-[#111318] dark:text-white"
           >
             {t.properties.recordExpenseBtn}
           </button>
         </div>
       </div>
 
-      {/* Mobile-First Rentable Unit Cards */}
+      {/* Rentable Units — Mobile/Tablet Cards + Desktop Structured Table */}
       <div className="space-y-2.5">
-        <h2 className="text-[15.5px] font-bold text-[#111318] dark:text-white px-0.5">
+        <h2 className="text-[16px] font-bold text-[#111318] dark:text-white px-0.5">
           {t.properties.rentableUnitsHeading} ({propUnits.length})
         </h2>
 
@@ -534,97 +536,193 @@ export const PropertyDetailScreen: React.FC<{
             <button
               type="button"
               onClick={() => onOpenQuickAdd('unit', { propertyId: property.id })}
-              className="min-h-[40px] px-4 rounded-full bg-[#0145F2] text-white text-xs font-bold"
+              className="min-h-[44px] px-4 rounded-full bg-[#0145F2] text-white text-xs font-bold"
             >
               Add First Unit
             </button>
           </div>
         ) : (
-          <div className="space-y-2">
-            {propUnits.map((u) => {
-              const tenancy = tenancies.find(
-                (ten) => ten.unitId === u.id && ten.status !== 'ended' && ten.status !== 'terminated'
-              );
-              const tenant = tenancy ? tenants.find((x) => x.id === tenancy.primaryTenantId) : undefined;
-              const isOccupied = u.status === 'occupied' || Boolean(tenancy);
+          <>
+            {/* Mobile & Tablet Cards (< xl) */}
+            <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3">
+              {propUnits.map((u) => {
+                const tenancy = tenancies.find(
+                  (ten) => ten.unitId === u.id && ten.status !== 'ended' && ten.status !== 'terminated'
+                );
+                const tenant = tenancy ? tenants.find((x) => x.id === tenancy.primaryTenantId) : undefined;
+                const isOccupied = u.status === 'occupied' || Boolean(tenancy);
 
-              return (
-                <div
-                  key={u.id}
-                  className="rounded-[18px] p-3.5 bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E4E9F0] dark:border-[#262B31] space-y-2.5"
-                >
-                  <div className="flex items-start justify-between gap-2.5">
-                    <Link to={`/units/${u.id}`} className="min-w-0 flex-1 hover:underline">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[14.5px] font-bold text-[#111318] dark:text-white">
-                          {u.unitNumber}
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${
-                            isOccupied
-                              ? 'bg-[#D6E5FA] dark:bg-[#072156] text-[#0145F2] dark:text-[#DCE8FF]'
-                              : 'bg-[#EDF1F5] dark:bg-[#232830] text-[#4B5563] dark:text-[#D4D4D8]'
-                          }`}
-                        >
-                          {isOccupied ? t.common.occupied : t.common.vacant}
-                        </span>
-                      </div>
-                      <div className="text-[12.5px] text-[#4B5563] dark:text-[#C4C9D1] mt-0.5 truncate">
-                        {u.name} · {t.domainLabels.unitTypes[u.unitType] || UNIT_TYPE_LABELS[u.unitType]}
-                      </div>
-                    </Link>
-
-                    <div className="text-right shrink-0">
-                      <div className="text-[14.5px] font-bold font-mono tabular-nums text-[#111318] dark:text-white">
-                        {formatZAR(u.standardRentCents)}
-                      </div>
-                      <div className="text-[11px] text-[#626A78] dark:text-[#98A1B2]">/month</div>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 border-t border-[#EDF1F5] dark:border-[#262B31] flex items-center justify-between gap-2 text-[12px]">
-                    {tenant ? (
-                      <Link
-                        to={`/tenants/${tenant.id}`}
-                        className="font-semibold text-[#0145F2] dark:text-[#68A2FF] hover:underline truncate"
-                      >
-                        Tenant: {tenant.fullName}
+                return (
+                  <div
+                    key={u.id}
+                    className="rounded-[18px] p-3.5 bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E4E9F0] dark:border-[#262B31] space-y-2.5 flex flex-col justify-between"
+                  >
+                    <div className="flex items-start justify-between gap-2.5">
+                      <Link to={`/units/${u.id}`} className="min-w-0 flex-1 hover:underline">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[14.5px] font-bold text-[#111318] dark:text-white">
+                            {u.unitNumber}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${
+                              isOccupied
+                                ? 'bg-[#D6E5FA] dark:bg-[#072156] text-[#0145F2] dark:text-[#DCE8FF]'
+                                : 'bg-[#EDF1F5] dark:bg-[#232830] text-[#4B5563] dark:text-[#D4D4D8]'
+                            }`}
+                          >
+                            {isOccupied ? t.common.occupied : t.common.vacant}
+                          </span>
+                        </div>
+                        <div className="text-[12.5px] text-[#4B5563] dark:text-[#C4C9D1] mt-0.5 truncate">
+                          {u.name} · {t.domainLabels.unitTypes[u.unitType] || UNIT_TYPE_LABELS[u.unitType]}
+                        </div>
                       </Link>
-                    ) : (
-                      <span className="text-[#626A78] dark:text-[#98A1B2]">Ready for move-in</span>
-                    )}
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      {!isOccupied && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onOpenQuickAdd('tenancy', { propertyId: property.id, unitId: u.id })
-                          }
-                          className="min-h-[34px] px-2.5 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#68A2FF] text-[11.5px] font-bold inline-flex items-center gap-1"
+                      <div className="text-right shrink-0">
+                        <div className="text-[14.5px] font-bold font-mono tabular-nums text-[#111318] dark:text-white">
+                          {formatZAR(u.standardRentCents)}
+                        </div>
+                        <div className="text-[11px] text-[#626A78] dark:text-[#98A1B2]">/month</div>
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-[#EDF1F5] dark:border-[#262B31] flex items-center justify-between gap-2 text-[12px]">
+                      {tenant ? (
+                        <Link
+                          to={`/tenants/${tenant.id}`}
+                          className="font-semibold text-[#0145F2] dark:text-[#68A2FF] hover:underline truncate"
                         >
-                          <UserPlus className="w-3.5 h-3.5" />
-                          <span>Assign</span>
-                        </button>
+                          Tenant: {tenant.fullName}
+                        </Link>
+                      ) : (
+                        <span className="text-[#626A78] dark:text-[#98A1B2]">Ready for move-in</span>
                       )}
-                      <Link
-                        to={`/units/${u.id}`}
-                        className="min-h-[34px] px-2.5 rounded-full bg-[#EDF1F5] dark:bg-[#232830] text-[#111318] dark:text-white text-[11.5px] font-semibold inline-flex items-center gap-1"
-                      >
-                        <span>Details</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </Link>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {!isOccupied && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenQuickAdd('tenancy', { propertyId: property.id, unitId: u.id })
+                            }
+                            className="min-h-[38px] px-3 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#68A2FF] text-[11.5px] font-bold inline-flex items-center gap-1"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" />
+                            <span>Assign</span>
+                          </button>
+                        )}
+                        <Link
+                          to={`/units/${u.id}`}
+                          className="min-h-[38px] px-3 rounded-full bg-[#EDF1F5] dark:bg-[#232830] text-[#111318] dark:text-white text-[11.5px] font-semibold inline-flex items-center gap-1"
+                        >
+                          <span>Details</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Structured Units Table (>= xl) */}
+            <div className="hidden xl:block rounded-[20px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E4E9F0] dark:border-[#262B31] overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-[13px]">
+                  <thead>
+                    <tr className="border-b border-[#E4E9F0] dark:border-[#262B31] bg-[#F7F9FC] dark:bg-[#12151A] text-[11.5px] font-bold uppercase tracking-wider text-[#5A606D] dark:text-[#98A1B2]">
+                      <th className="py-3 px-4">Unit</th>
+                      <th className="py-3 px-4">Type</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4">Current Tenant</th>
+                      <th className="py-3 px-4 text-right">Monthly Rent</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EDF1F5] dark:divide-[#242932]">
+                    {propUnits.map((u) => {
+                      const tenancy = tenancies.find(
+                        (ten) => ten.unitId === u.id && ten.status !== 'ended' && ten.status !== 'terminated'
+                      );
+                      const tenant = tenancy ? tenants.find((x) => x.id === tenancy.primaryTenantId) : undefined;
+                      const isOccupied = u.status === 'occupied' || Boolean(tenancy);
+
+                      return (
+                        <tr
+                          key={u.id}
+                          className="hover:bg-[#F8FAFD] dark:hover:bg-[#1C2028] transition-colors"
+                        >
+                          <td className="py-3 px-4">
+                            <Link to={`/units/${u.id}`} className="font-bold text-[#111318] dark:text-white hover:text-[#0145F2]">
+                              {u.unitNumber}
+                            </Link>
+                            <div className="text-[12px] text-[#5A606D] dark:text-[#A1A1AA]">{u.name}</div>
+                          </td>
+                          <td className="py-3 px-4 text-[#4B5563] dark:text-[#C4C9D1]">
+                            {t.domainLabels.unitTypes[u.unitType] || UNIT_TYPE_LABELS[u.unitType]}
+                          </td>
+                          <td className="py-3 px-4">
+                            <span
+                              className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                                isOccupied
+                                  ? 'bg-[#D6E5FA] dark:bg-[#072156] text-[#0145F2] dark:text-[#DCE8FF]'
+                                  : 'bg-[#EDF1F5] dark:bg-[#232830] text-[#4B5563] dark:text-[#D4D4D8]'
+                              }`}
+                            >
+                              {isOccupied ? t.common.occupied : t.common.vacant}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4">
+                            {tenant ? (
+                              <Link
+                                to={`/tenants/${tenant.id}`}
+                                className="font-semibold text-[#0145F2] dark:text-[#68A2FF] hover:underline"
+                              >
+                                {tenant.fullName}
+                              </Link>
+                            ) : (
+                              <span className="text-[#626A78] dark:text-[#98A1B2]">Vacant</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-[#111318] dark:text-white">
+                            {formatZAR(u.standardRentCents)}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <div className="inline-flex items-center gap-2">
+                              {!isOccupied && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onOpenQuickAdd('tenancy', { propertyId: property.id, unitId: u.id })
+                                  }
+                                  className="min-h-[34px] px-3 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#68A2FF] text-[12px] font-bold inline-flex items-center gap-1"
+                                >
+                                  <UserPlus className="w-3.5 h-3.5" />
+                                  <span>Assign</span>
+                                </button>
+                              )}
+                              <Link
+                                to={`/units/${u.id}`}
+                                className="min-h-[34px] px-3 rounded-full bg-[#EDF1F5] dark:bg-[#232830] text-[#111318] dark:text-white text-[12px] font-semibold inline-flex items-center gap-1 hover:border-[#0145F2]"
+                              >
+                                <span>Details</span>
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
         )}
       </div>
 
       {/* Operating Expenses & Maintenance */}
-      <div className="grid grid-cols-1 gap-3.5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E4E9F0] dark:border-[#262B31] p-4 space-y-2.5">
           <h3 className="text-sm font-bold text-[#111318] dark:text-white">
             {t.properties.operatingExpensesHeading}
@@ -683,13 +781,13 @@ export const PropertyDetailScreen: React.FC<{
       {/* Edit Property Modal */}
       {editOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/50 backdrop-blur-[1px]"
           onClick={() => setEditOpen(false)}
         >
           <form
             onSubmit={handleSaveProperty}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[430px] rounded-t-[26px] bg-[#F6F8FC] dark:bg-[#171C23] border-t border-[#E4E9F2] dark:border-[#272E38] p-5 space-y-3.5 text-xs"
+            className="w-full sm:max-w-[520px] rounded-t-[26px] sm:rounded-[26px] bg-[#F6F8FC] dark:bg-[#171C23] border-t sm:border border-[#E4E9F2] dark:border-[#272E38] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-3.5 text-xs max-h-[90dvh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-[16px] font-bold text-[#111318] dark:text-white">
@@ -894,8 +992,8 @@ export const UnitDetailScreen: React.FC<{
         </span>
       </div>
 
-      <div className="p-4 rounded-[20px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E4E9F0] dark:border-[#262B31] space-y-3.5">
-        <div className="flex items-start justify-between gap-3">
+      <div className="p-4 sm:p-5 rounded-[20px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E4E9F0] dark:border-[#262B31] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="flex items-start justify-between gap-3 flex-1 min-w-0">
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-xs font-mono font-bold text-[#0145F2] dark:text-[#68A2FF]">
@@ -911,8 +1009,8 @@ export const UnitDetailScreen: React.FC<{
                 {unit.status === 'occupied' ? t.common.occupied : t.common.vacant}
               </span>
             </div>
-            <h1 className="text-[19px] font-bold text-[#111318] dark:text-[#FFFFFF]">{unit.name}</h1>
-            <div className="text-xs text-[#5A606D] dark:text-[#A1A1AA]">
+            <h1 className="text-[19px] sm:text-[23px] font-bold text-[#111318] dark:text-[#FFFFFF]">{unit.name}</h1>
+            <div className="text-xs sm:text-[13px] text-[#5A606D] dark:text-[#A1A1AA]">
               {t.domainLabels.unitTypes[unit.unitType] || UNIT_TYPE_LABELS[unit.unitType]} ·{' '}
               <span className="font-mono font-semibold text-[#111318] dark:text-white tabular-nums">
                 {formatZAR(unit.standardRentCents)}/mo
@@ -925,17 +1023,17 @@ export const UnitDetailScreen: React.FC<{
             type="button"
             onClick={openEditUnit}
             aria-label="Edit unit details"
-            className="w-10 h-10 rounded-full bg-[#EDF1F5] dark:bg-[#232830] text-[#0145F2] dark:text-[#68A2FF] flex items-center justify-center shrink-0 hover:bg-[#DDE7F8]"
+            className="w-11 h-11 rounded-full bg-[#EDF1F5] dark:bg-[#232830] text-[#0145F2] dark:text-[#68A2FF] flex items-center justify-center shrink-0 hover:bg-[#DDE7F8]"
           >
             <Pencil className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => onOpenQuickAdd('tenancy', { propertyId: unit.propertyId, unitId: unit.id })}
-            className="min-h-[44px] px-3.5 rounded-[14px] bg-[#0145F2] text-[#FFFFFF] text-[12.5px] font-bold"
+            className="min-h-[44px] px-4 rounded-[14px] bg-[#0145F2] text-[#FFFFFF] text-[13px] font-bold"
           >
             {t.properties.newTenancyBtn}
           </button>
@@ -944,14 +1042,14 @@ export const UnitDetailScreen: React.FC<{
             onClick={() =>
               onOpenQuickAdd('maintenance', { propertyId: unit.propertyId, unitId: unit.id })
             }
-            className="min-h-[44px] px-3.5 rounded-[14px] border border-[#E4E9F0] dark:border-[#262B31] bg-[#F9FBFE] dark:bg-[#1E242D] text-[12.5px] font-semibold"
+            className="min-h-[44px] px-4 rounded-[14px] border border-[#E4E9F0] dark:border-[#262B31] bg-[#F9FBFE] dark:bg-[#1E242D] text-[13px] font-semibold"
           >
             {t.properties.logRepairBtn}
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E4E9F0] dark:border-[#262B31] p-4 space-y-2.5">
           <h2 className="text-sm font-bold text-[#111318] dark:text-white">
             {t.properties.linkedTenanciesHeading}
@@ -1015,13 +1113,13 @@ export const UnitDetailScreen: React.FC<{
       {/* Edit Unit Modal */}
       {editOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/50 backdrop-blur-[1px]"
           onClick={() => setEditOpen(false)}
         >
           <form
             onSubmit={handleSaveUnit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[430px] rounded-t-[26px] bg-[#F6F8FC] dark:bg-[#171C23] border-t border-[#E4E9F2] dark:border-[#272E38] p-5 space-y-3.5 text-xs"
+            className="w-full sm:max-w-[520px] rounded-t-[26px] sm:rounded-[26px] bg-[#F6F8FC] dark:bg-[#171C23] border-t sm:border border-[#E4E9F2] dark:border-[#272E38] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-3.5 text-xs max-h-[90dvh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-[16px] font-bold text-[#111318] dark:text-white">Edit Unit</h2>

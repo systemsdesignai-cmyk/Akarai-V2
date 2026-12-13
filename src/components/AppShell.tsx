@@ -14,6 +14,7 @@ import {
   Languages,
   LogOut,
   Menu,
+  Plus,
   Search,
   Shield,
   Users,
@@ -112,7 +113,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [expandedGroups, setExpandedGroups] = useState<Record<SidebarGroupId, boolean>>({
     overview: true,
     propertyManagement: true,
-    finance: false,
+    finance: true,
     communication: false,
     documentsData: false,
     accountSupport: true,
@@ -186,6 +187,21 @@ export const AppShell: React.FC<AppShellProps> = ({
       }
     };
   }, [sidebarOpen]);
+
+  // Keyboard shortcut (Cmd/Ctrl+K) for Global Search and Escape to close overlays
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        if (searchOpen) setSearchOpen(false);
+        if (notificationsOpen) setNotificationsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [searchOpen, notificationsOpen]);
 
   const toggleGroup = (groupId: SidebarGroupId) => {
     setExpandedGroups((prev) => ({
@@ -298,154 +314,521 @@ export const AppShell: React.FC<AppShellProps> = ({
     !screensWithOwnFab.has(location.pathname) &&
     !screensWithoutFab.some((prefix) => location.pathname.startsWith(prefix));
 
-  return (
-    <div className="min-h-screen flex flex-col bg-[#EDF1F5] dark:bg-[#000000] text-[#111318] dark:text-[#FFFFFF] transition-colors duration-150">
-      {/* Main Centered Mobile-First Application Frame (1:1 consistency across all pages) */}
-      <div className="w-full max-w-[430px] mx-auto flex-1 flex flex-col min-w-0 pb-[96px]">
-        {/* A. Authoritative Header: Left Hamburger Menu + Akarai Symbol & Wordmark; Right Search & Notification Bell */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2.5 px-4 pt-3.5 pb-2 bg-[#EDF1F5]/95 dark:bg-[#000000]/95 backdrop-blur-md">
-          {/* Top-Left: Hamburger Menu Button + Akarai Standalone Symbol & Wordmark */}
-          <div className="flex items-center gap-2.5 min-w-0">
+  const renderSidebarContents = (isDesktopPersistent: boolean) => {
+    const closeIfDrawer = () => {
+      if (!isDesktopPersistent) {
+        setSidebarOpen(false);
+      }
+    };
+
+    return (
+      <>
+        {/* Sidebar Header: Approved Akarai Horizontal Brand Logo (& Close X on mobile drawer) */}
+        <div className="flex items-center justify-between gap-2 pb-3.5">
+          <Link
+            to="/"
+            onClick={closeIfDrawer}
+            aria-label="Akarai — Property & Rent Management"
+            className="flex items-center min-w-0 focus:outline-none"
+          >
+            <AkaraiHorizontalBrandLogo className="h-[36px] max-w-[216px] w-auto" />
+          </Link>
+          {!isDesktopPersistent && (
             <button
               type="button"
-              onClick={() => setSidebarOpen(true)}
-              aria-expanded={sidebarOpen}
-              aria-controls="akarai-left-navigation-drawer"
-              className="w-[38px] h-[38px] flex items-center justify-center rounded-[12px] bg-[#FFFFFF] dark:bg-[#191D23] border border-[#E6ECF3] dark:border-[#272C35] shadow-[0_2px_8px_rgba(17,19,24,0.06)] dark:shadow-none text-[#111318] dark:text-[#FFFFFF] hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all shrink-0"
-              aria-label={t.appShell.openSidebarAria}
+              onClick={() => setSidebarOpen(false)}
+              className="w-[44px] h-[44px] rounded-full flex items-center justify-center text-[#111318] dark:text-[#FFFFFF] hover:bg-black/5 dark:hover:bg-white/10 transition-colors shrink-0"
+              aria-label={t.appShell.closeSidebarAria}
             >
-              <Menu className="w-[19px] h-[19px] stroke-[2.1]" />
+              <X className="w-[21px] h-[21px] stroke-[2]" />
             </button>
+          )}
+        </div>
 
-            <Link
-              to="/"
-              aria-label="Akarai Home"
-              className="flex items-center gap-2 whitespace-nowrap shrink-0 focus:outline-none"
-            >
-              <LandlordOSLogoSymbol className="w-[34px] h-[34px] shrink-0" />
-              <div className="flex flex-col leading-none">
-                <span className="text-[20px] font-bold tracking-[-0.025em] text-[#0B1B3B] dark:text-[#FFFFFF]">
-                  Akarai
-                </span>
-                <span className="text-[10.5px] font-bold tracking-[0.04em] text-[#0145F2] dark:text-[#8EC5FF] mt-[2px]">
-                  — አካራይ —
-                </span>
-              </div>
-            </Link>
-          </div>
-
-          {/* Right: Search Icon, Notification Bell with Blue Dot, and Payments Profile Icon */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="w-[38px] h-[38px] flex items-center justify-center rounded-full text-[#111318] dark:text-[#FFFFFF] hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-              aria-label={t.appShell.searchAria}
-            >
-              <Search className="w-[21px] h-[21px] stroke-[2.1]" />
-            </button>
-
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setNotificationsOpen((prev) => !prev)}
-                className="w-[38px] h-[38px] flex items-center justify-center rounded-[12px] bg-[#FFFFFF] dark:bg-[#191D23] border border-[#E6ECF3] dark:border-[#272C35] shadow-[0_2px_8px_rgba(17,19,24,0.06)] dark:shadow-none text-[#111318] dark:text-[#FFFFFF] hover:bg-black/5 dark:hover:bg-white/10 transition-colors relative"
-                aria-label={`${t.appShell.notificationsTitle} (${totalNotificationsCount})`}
+        {/* Landlord Account Profile Card */}
+        <Link
+          to="/account"
+          onClick={closeIfDrawer}
+          className="mt-1 p-3.5 rounded-[18px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.03)] dark:shadow-none flex items-center justify-between gap-3 hover:border-[#0145F2]/40 transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-[42px] h-[42px] rounded-full bg-[#DCEBFF] dark:bg-[#153462] flex items-center justify-center shrink-0">
+              <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="w-[22px] h-[22px] text-[#0145F2] dark:text-[#5CA2FF]"
+                aria-hidden="true"
               >
-                <Bell className="w-[19px] h-[19px] stroke-[2]" />
-                {totalNotificationsCount > 0 && (
-                  <span
-                    className="absolute top-[4px] right-[4px] w-[9px] h-[9px] rounded-full bg-[#0145F2]"
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
+                <circle cx="12" cy="8.2" r="3.6" />
+                <path d="M5.2 19.2c0-3.1 3.1-5.2 6.8-5.2s6.8 2.1 6.8 5.2v.6H5.2v-.6Z" />
+              </svg>
+            </div>
+            <div className="min-w-0">
+              <div className="text-[14.5px] font-bold tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] truncate">
+                {currentLanguage.uiStrings.sidebar.landlordAccount}
+              </div>
+              <div className="text-[12px] text-[#626A78] dark:text-[#98A1B2] truncate mt-0.5">
+                {currentLanguage.uiStrings.sidebar.viewManageProfile}
+              </div>
+            </div>
+          </div>
+          <ChevronRight className="w-[18px] h-[18px] text-[#626A78] dark:text-[#8E96A4] stroke-[2] shrink-0" />
+        </Link>
 
-              {/* Notifications Dropdown */}
-              {notificationsOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-88 rounded-[20px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_12px_32px_rgba(17,19,24,0.14)] z-50 overflow-hidden text-xs">
-                  <div className="px-4 py-3 border-b border-[#E6ECF3] dark:border-[#262B31] flex items-center justify-between">
-                    <span className="font-bold text-[14px] text-[#111318] dark:text-[#FFFFFF]">
-                      {t.appShell.notificationsTitle} ({totalNotificationsCount})
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setNotificationsOpen(false)}
-                      className="text-[#626A78] dark:text-[#98A1B2] hover:text-[#111318] dark:hover:text-[#FFFFFF] font-medium"
+        {/* Expandable Nested Category Groups */}
+        <div className="mt-4 space-y-2.5 flex-1">
+          {sidebarGroups.map((group) => {
+            const GroupIcon = group.icon;
+            const isExpanded = !!expandedGroups[group.id];
+            const hasActiveChild = group.items.some((item) =>
+              item.isActive(location.pathname, location.search)
+            );
+
+            return (
+              <div
+                key={group.id}
+                className={`rounded-[18px] bg-[#FFFFFF] dark:bg-[#15181C] border transition-colors overflow-hidden ${
+                  hasActiveChild
+                    ? 'border-[#0145F2]/40 dark:border-[#0145F2]/50 shadow-[0_2px_10px_rgba(1,69,242,0.06)]'
+                    : 'border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_10px_rgba(17,19,24,0.03)] dark:shadow-none'
+                }`}
+              >
+                {/* Group Header Toggle */}
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.id)}
+                  aria-expanded={isExpanded}
+                  className="w-full min-h-[48px] px-3.5 py-3 flex items-center justify-between gap-2.5 hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026] transition-colors text-left"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className={`w-[30px] h-[30px] rounded-[9px] flex items-center justify-center shrink-0 ${
+                        hasActiveChild
+                          ? 'bg-[#0145F2] text-[#FFFFFF]'
+                          : 'bg-[#E7F0FF] dark:bg-[#1C2433] text-[#0145F2] dark:text-[#5CA2FF]'
+                      }`}
                     >
-                      {t.common.close}
-                    </button>
+                      <GroupIcon className="w-[16px] h-[16px] stroke-[2.1]" />
+                    </div>
+                    <span className="text-[14px] font-bold tracking-[-0.01em] text-[#111318] dark:text-[#FFFFFF] leading-snug break-words">
+                      {group.title}
+                    </span>
                   </div>
-                  <div className="max-h-80 overflow-y-auto divide-y divide-[#EDF1F7] dark:divide-[#242932]">
-                    {unresolvedConflicts.map((c) => (
-                      <Link
-                        key={c.id}
-                        to="/settings"
-                        onClick={() => setNotificationsOpen(false)}
-                        className="block px-4 py-3 hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026]"
-                      >
-                        <div className="font-semibold text-[#D97706] dark:text-[#FFC24B] flex items-center gap-1.5">
-                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                          {t.appShell.financialConflictTitle}
-                        </div>
-                        <p className="text-[#626A78] dark:text-[#98A1B2] mt-0.5 line-clamp-2">
-                          {c.conflictReason}
-                        </p>
-                      </Link>
-                    ))}
-                    {overdueCharges.map((chg) => {
-                      const rem = Math.max(
-                        0,
-                        chg.amountCents + chg.adjustedCents - chg.allocatedPaidCents
-                      );
+                  <div className="flex items-center gap-2 shrink-0">
+                    {hasActiveChild && !isExpanded && (
+                      <span
+                        className="w-2 h-2 rounded-full bg-[#0145F2]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {isExpanded ? (
+                      <ChevronDown className="w-[17px] h-[17px] text-[#626A78] dark:text-[#8E96A4] stroke-[2]" />
+                    ) : (
+                      <ChevronRight className="w-[17px] h-[17px] text-[#626A78] dark:text-[#8E96A4] stroke-[2]" />
+                    )}
+                  </div>
+                </button>
+
+                {/* Nested Group Items */}
+                {isExpanded && (
+                  <div className="border-t border-[#EDF1F7] dark:border-[#242932] divide-y divide-[#EDF1F7] dark:divide-[#20252E] bg-[#FAFCFF] dark:bg-[#121519]">
+                    {group.items.map((item) => {
+                      const ItemIcon = item.icon;
+                      const active = item.isActive(location.pathname, location.search);
+
+                      if (item.isLanguageRow) {
+                        return (
+                          <div key={item.id}>
+                            <button
+                              type="button"
+                              onClick={() => setLanguagePickerOpen((prev) => !prev)}
+                              aria-expanded={languagePickerOpen}
+                              className={`w-full min-h-[44px] pl-4 pr-3.5 py-2.5 flex items-center justify-between gap-2.5 transition-colors text-left ${
+                                active
+                                  ? 'bg-[#E7F0FF]/80 dark:bg-[#16233B] text-[#0145F2] dark:text-[#68A2FF]'
+                                  : 'hover:bg-[#F1F5FB] dark:hover:bg-[#1A1E24] text-[#111318] dark:text-[#E4E7EC]'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <Languages className="w-[17px] h-[17px] text-[#0145F2] dark:text-[#5CA2FF] stroke-[2] shrink-0" />
+                                <span className="text-[13.5px] font-semibold tracking-[-0.01em] leading-snug break-words">
+                                  {item.label}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span className="text-[12px] font-semibold text-[#0145F2] dark:text-[#68A2FF]">
+                                  {currentLanguage.englishName}
+                                </span>
+                                {languagePickerOpen ? (
+                                  <ChevronDown className="w-[16px] h-[16px] text-[#626A78] dark:text-[#8E96A4] stroke-[2]" />
+                                ) : (
+                                  <ChevronRight className="w-[16px] h-[16px] text-[#626A78] dark:text-[#8E96A4] stroke-[2]" />
+                                )}
+                              </div>
+                            </button>
+
+                            {languagePickerOpen && (
+                              <div
+                                role="radiogroup"
+                                aria-label={item.label}
+                                className="bg-[#F2F6FC] dark:bg-[#0E1014] border-t border-[#E6ECF3] dark:border-[#242932] p-2.5 space-y-1.5"
+                              >
+                                <div className="grid grid-cols-2 gap-1.5">
+                                  {SUPPORTED_LANGUAGES.map((lang) => {
+                                    const isSelected = lang.code === currentLanguage.code;
+                                    return (
+                                      <button
+                                        key={lang.code}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={isSelected}
+                                        onClick={() => selectLanguage(lang.code)}
+                                        className={`min-h-[44px] px-2.5 py-2 rounded-[14px] border text-left transition-colors flex items-center justify-between gap-1.5 ${
+                                          isSelected
+                                            ? 'bg-[#0145F2] text-[#FFFFFF] border-[#0145F2] shadow-[0_2px_8px_rgba(1,69,242,0.22)]'
+                                            : 'bg-[#FFFFFF] dark:bg-[#171B22] text-[#111318] dark:text-[#E4E7EC] border-[#E6ECF3] dark:border-[#262B31] hover:border-[#0145F2]/50'
+                                        }`}
+                                      >
+                                        <div className="min-w-0">
+                                          <div className="text-[12px] font-bold leading-tight truncate">
+                                            {lang.englishName}
+                                          </div>
+                                          <div
+                                            className={`text-[11px] truncate mt-0.5 ${
+                                              isSelected
+                                                ? 'text-white/85'
+                                                : 'text-[#0145F2] dark:text-[#68A2FF]'
+                                            }`}
+                                          >
+                                            {lang.nativeName}
+                                          </div>
+                                        </div>
+                                        {isSelected && (
+                                          <Check className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                                <Link
+                                  to="/language"
+                                  onClick={closeIfDrawer}
+                                  className="block pt-1 text-center text-[11.5px] font-semibold text-[#0145F2] dark:text-[#68A2FF] hover:underline"
+                                >
+                                  {t.appShell.fullLanguageDetailsLink}
+                                </Link>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
+
                       return (
                         <Link
-                          key={chg.id}
-                          to="/ledger"
-                          onClick={() => setNotificationsOpen(false)}
-                          className="block px-4 py-3 hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026]"
+                          key={item.id}
+                          to={item.to}
+                          aria-current={active ? 'page' : undefined}
+                          onClick={closeIfDrawer}
+                          className={`min-h-[44px] pl-4 pr-3.5 py-2.5 flex items-center justify-between gap-2.5 transition-colors relative ${
+                            active
+                              ? 'bg-[#E7F0FF]/90 dark:bg-[#16233B] text-[#0145F2] dark:text-[#68A2FF]'
+                              : 'hover:bg-[#F1F5FB] dark:hover:bg-[#1A1E24] text-[#111318] dark:text-[#E4E7EC]'
+                          }`}
                         >
-                          <div className="font-semibold text-[#E82C33] dark:text-[#FF5A5F]">
-                            {t.appShell.overdueChargePrefix}: {formatZAR(rem)}
+                          {active && (
+                            <span
+                              className="absolute left-0 top-2 bottom-2 w-[3.5px] rounded-r-full bg-[#0145F2]"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {item.badgeVariant === 'pro' ? (
+                              <Crown className="w-[17px] h-[17px] text-[#F5A623] fill-[#F5A623] shrink-0" />
+                            ) : (
+                              <ItemIcon
+                                className={`w-[17px] h-[17px] stroke-[2] shrink-0 ${
+                                  active
+                                    ? 'text-[#0145F2] dark:text-[#68A2FF]'
+                                    : 'text-[#0145F2] dark:text-[#5CA2FF]'
+                                }`}
+                              />
+                            )}
+                            <span
+                              className={`text-[13.5px] tracking-[-0.01em] leading-snug break-words ${
+                                active ? 'font-bold' : 'font-semibold'
+                              }`}
+                            >
+                              {item.label}
+                            </span>
                           </div>
-                          <div className="text-[#626A78] dark:text-[#98A1B2] mt-0.5">
-                            {chg.description}
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {item.badgeVariant === 'pro' && item.badgeText && (
+                              <span className="px-2 py-0.5 rounded-full bg-[#FFC82C] text-[#111318] text-[10.5px] font-bold leading-tight">
+                                {item.badgeText}
+                              </span>
+                            )}
+                            {item.badgeVariant === 'dot' && (
+                              <span
+                                className="w-[8px] h-[8px] rounded-full bg-[#0145F2]"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {active ? (
+                              <span className="px-2 py-0.5 rounded-full bg-[#0145F2] text-[#FFFFFF] text-[10px] font-bold">
+                                {sidebarNav.aria.currentScreenBadge}
+                              </span>
+                            ) : (
+                              <ChevronRight className="w-[15px] h-[15px] text-[#626A78] dark:text-[#8E96A4] stroke-[2]" />
+                            )}
                           </div>
                         </Link>
                       );
                     })}
-                    {openTickets.map((tkt) => (
-                      <Link
-                        key={tkt.id}
-                        to={`/maintenance/${tkt.id}`}
-                        onClick={() => setNotificationsOpen(false)}
-                        className="block px-4 py-3 hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026]"
-                      >
-                        <div className="font-semibold text-[#111318] dark:text-[#FFFFFF]">
-                          {t.appShell.maintenancePrefix} (
-                          {t.domainLabels.maintenanceStatuses[tkt.status] || tkt.status}):{' '}
-                          {tkt.title}
-                        </div>
-                        <div className="text-[#626A78] dark:text-[#98A1B2] mt-0.5">
-                          {tkt.ticketNumber} · {t.appShell.priorityPrefix}: {tkt.priority}
-                        </div>
-                      </Link>
-                    ))}
-                    {totalNotificationsCount === 0 && (
-                      <div className="px-4 py-6 text-center text-[#626A78] dark:text-[#98A1B2]">
-                        {t.appShell.noNotifications}
-                      </div>
-                    )}
                   </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Optional Install App Controls if installable */}
+        {!isInstalled && (isInstallable || isIOS) && (
+          <div className="mt-4">
+            {isInstallable && (
+              <button
+                type="button"
+                onClick={install}
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-[18px] bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#68A2FF] text-[13px] font-semibold flex items-center justify-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                {t.appShell.installAppBtn}
+              </button>
+            )}
+            {isIOS && (
+              <button
+                type="button"
+                onClick={() => {
+                  closeIfDrawer();
+                  setShowIOSGuide(true);
+                }}
+                className="w-full mt-2 min-h-[44px] px-4 py-2.5 rounded-[18px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] text-[13px] font-semibold"
+              >
+                {t.appShell.installIosBtn}
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Log Out Button Card */}
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={() => {
+              switchRole('unauthenticated');
+              closeIfDrawer();
+            }}
+            className="w-full min-h-[48px] px-4 py-3 rounded-[18px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.03)] dark:shadow-none flex items-center gap-3.5 text-[#E82C33] dark:text-[#FF5A5F] hover:bg-[#FFE8E8]/50 dark:hover:bg-[#3A1619]/40 transition-colors"
+          >
+            <LogOut className="w-[20px] h-[20px] stroke-[2]" />
+            <span className="text-[14.5px] font-bold tracking-[-0.01em]">
+              {currentLanguage.uiStrings.sidebar.logOut}
+            </span>
+          </button>
+        </div>
+      </>
+    );
+  };
+
+  return (
+    <div className="min-h-dvh w-full flex bg-[#EDF1F5] dark:bg-[#000000] text-[#111318] dark:text-[#FFFFFF] transition-colors duration-150">
+      {/* Desktop Persistent Left Sidebar (>=1024px) */}
+      <aside
+        aria-label={sidebarNav.aria.navigationDrawerLabel}
+        className="hidden lg:flex lg:flex-col lg:w-[276px] xl:w-[292px] shrink-0 sticky top-0 h-dvh overflow-y-auto bg-[#F4F7FB] dark:bg-[#0C0E10] border-r border-[#E4E9F0] dark:border-[#22252A] px-4 pt-4 pb-6"
+      >
+        {renderSidebarContents(true)}
+      </aside>
+
+      {/* Main Responsive Content Pane (Full width on mobile/tablet, fluid workspace beside sidebar on desktop) */}
+      <div className="flex-1 min-w-0 flex flex-col min-h-dvh pb-[calc(88px+env(safe-area-inset-bottom,0px))] lg:pb-10">
+        {/* A. Authoritative Responsive Header */}
+        <header className="sticky top-0 z-30 w-full bg-[#EDF1F5]/95 dark:bg-[#000000]/95 backdrop-blur-md border-b border-transparent lg:border-[#E4E9F0]/80 lg:dark:border-[#1E232B] pt-safe">
+          <div className="w-full max-w-[1360px] mx-auto flex items-center justify-between gap-2.5 px-4 sm:px-6 lg:px-8 py-2.5 lg:py-3">
+            {/* Mobile & Tablet Left: Hamburger Menu Button + Akarai Standalone Symbol & Wordmark */}
+            <div className="flex items-center gap-2.5 min-w-0 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                aria-expanded={sidebarOpen}
+                aria-controls="akarai-left-navigation-drawer"
+                className="w-[44px] h-[44px] flex items-center justify-center rounded-[13px] bg-[#FFFFFF] dark:bg-[#191D23] border border-[#E6ECF3] dark:border-[#272C35] shadow-[0_2px_8px_rgba(17,19,24,0.06)] dark:shadow-none text-[#111318] dark:text-[#FFFFFF] hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all shrink-0"
+                aria-label={t.appShell.openSidebarAria}
+              >
+                <Menu className="w-[20px] h-[20px] stroke-[2.1]" />
+              </button>
+
+              <Link
+                to="/"
+                aria-label="Akarai Home"
+                className="flex items-center gap-2 whitespace-nowrap shrink-0 focus:outline-none min-h-[44px]"
+              >
+                <LandlordOSLogoSymbol className="w-[34px] h-[34px] shrink-0" />
+                <div className="flex flex-col leading-none">
+                  <span className="text-[20px] font-bold tracking-[-0.025em] text-[#0B1B3B] dark:text-[#FFFFFF]">
+                    Akarai
+                  </span>
+                  <span className="text-[10.5px] font-bold tracking-[0.04em] text-[#0145F2] dark:text-[#8EC5FF] mt-[2px]">
+                    — አካራይ —
+                  </span>
                 </div>
-              )}
+              </Link>
             </div>
 
-            {isPaymentsScreen && (
+            {/* Desktop Left: Full-width Interactive Search Bar Trigger */}
+            <div className="hidden lg:flex items-center flex-1 max-w-[460px]">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="w-full min-h-[42px] px-4 rounded-full bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E4E9F0] dark:border-[#262B31] hover:border-[#0145F2]/50 text-[#626A78] dark:text-[#98A1B2] flex items-center justify-between gap-3 transition-colors text-left"
+                aria-label={t.appShell.searchAria}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Search className="w-[17px] h-[17px] text-[#626A78] dark:text-[#98A1B2] shrink-0" />
+                  <span className="text-[13.5px] truncate">
+                    {t.appShell.searchModalPlaceholder}
+                  </span>
+                </span>
+                <kbd className="px-2 py-0.5 rounded-[7px] bg-[#EDF1F5] dark:bg-[#222730] text-[11px] font-semibold text-[#5A606D] dark:text-[#A1A1AA] shrink-0">
+                  ⌘K
+                </kbd>
+              </button>
+            </div>
+
+            {/* Right: Mobile Search, Desktop Quick Add, Notification Bell, and Account Icon */}
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="lg:hidden w-[44px] h-[44px] flex items-center justify-center rounded-full text-[#111318] dark:text-[#FFFFFF] hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                aria-label={t.appShell.searchAria}
+              >
+                <Search className="w-[21px] h-[21px] stroke-[2.1]" />
+              </button>
+
+              {(activeRole === 'owner' || activeRole === 'manager') && (
+                <button
+                  type="button"
+                  onClick={() => onOpenQuickAdd('menu')}
+                  className="hidden lg:inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full bg-[#0145F2] hover:bg-[#0039CC] active:scale-[0.99] text-[#FFFFFF] text-[13.5px] font-semibold shadow-[0_2px_8px_rgba(1,69,242,0.22)] transition-all"
+                >
+                  <Plus className="w-[17px] h-[17px] stroke-[2.4]" />
+                  <span>{contextualActions.menus.generalTitle}</span>
+                </button>
+              )}
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setNotificationsOpen((prev) => !prev)}
+                  className="w-[44px] h-[44px] flex items-center justify-center rounded-[13px] bg-[#FFFFFF] dark:bg-[#191D23] border border-[#E6ECF3] dark:border-[#272C35] shadow-[0_2px_8px_rgba(17,19,24,0.06)] dark:shadow-none text-[#111318] dark:text-[#FFFFFF] hover:bg-black/5 dark:hover:bg-white/10 transition-colors relative"
+                  aria-label={`${t.appShell.notificationsTitle} (${totalNotificationsCount})`}
+                >
+                  <Bell className="w-[19px] h-[19px] stroke-[2]" />
+                  {totalNotificationsCount > 0 && (
+                    <span
+                      className="absolute top-[6px] right-[6px] w-[9px] h-[9px] rounded-full bg-[#0145F2]"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+
+                {/* Notifications Dropdown (clamped safely for 320px screens) */}
+                {notificationsOpen && (
+                  <div className="absolute right-0 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-[20px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_12px_32px_rgba(17,19,24,0.14)] z-50 overflow-hidden text-xs">
+                    <div className="px-4 py-3 border-b border-[#E6ECF3] dark:border-[#262B31] flex items-center justify-between">
+                      <span className="font-bold text-[14px] text-[#111318] dark:text-[#FFFFFF]">
+                        {t.appShell.notificationsTitle} ({totalNotificationsCount})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setNotificationsOpen(false)}
+                        className="min-h-[36px] px-2 text-[#626A78] dark:text-[#98A1B2] hover:text-[#111318] dark:hover:text-[#FFFFFF] font-medium"
+                      >
+                        {t.common.close}
+                      </button>
+                    </div>
+                    <div className="max-h-80 overflow-y-auto divide-y divide-[#EDF1F7] dark:divide-[#242932]">
+                      {unresolvedConflicts.map((c) => (
+                        <Link
+                          key={c.id}
+                          to="/settings"
+                          onClick={() => setNotificationsOpen(false)}
+                          className="block px-4 py-3 hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026]"
+                        >
+                          <div className="font-semibold text-[#D97706] dark:text-[#FFC24B] flex items-center gap-1.5">
+                            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                            {t.appShell.financialConflictTitle}
+                          </div>
+                          <p className="text-[#626A78] dark:text-[#98A1B2] mt-0.5 line-clamp-2">
+                            {c.conflictReason}
+                          </p>
+                        </Link>
+                      ))}
+                      {overdueCharges.map((chg) => {
+                        const rem = Math.max(
+                          0,
+                          chg.amountCents + chg.adjustedCents - chg.allocatedPaidCents
+                        );
+                        return (
+                          <Link
+                            key={chg.id}
+                            to="/ledger"
+                            onClick={() => setNotificationsOpen(false)}
+                            className="block px-4 py-3 hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026]"
+                          >
+                            <div className="font-semibold text-[#E82C33] dark:text-[#FF5A5F]">
+                              {t.appShell.overdueChargePrefix}: {formatZAR(rem)}
+                            </div>
+                            <div className="text-[#626A78] dark:text-[#98A1B2] mt-0.5">
+                              {chg.description}
+                            </div>
+                          </Link>
+                        );
+                      })}
+                      {openTickets.map((tkt) => (
+                        <Link
+                          key={tkt.id}
+                          to={`/maintenance/${tkt.id}`}
+                          onClick={() => setNotificationsOpen(false)}
+                          className="block px-4 py-3 hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026]"
+                        >
+                          <div className="font-semibold text-[#111318] dark:text-[#FFFFFF]">
+                            {t.appShell.maintenancePrefix} (
+                            {t.domainLabels.maintenanceStatuses[tkt.status] || tkt.status}):{' '}
+                            {tkt.title}
+                          </div>
+                          <div className="text-[#626A78] dark:text-[#98A1B2] mt-0.5">
+                            {tkt.ticketNumber} · {t.appShell.priorityPrefix}: {tkt.priority}
+                          </div>
+                        </Link>
+                      ))}
+                      {totalNotificationsCount === 0 && (
+                        <div className="px-4 py-6 text-center text-[#626A78] dark:text-[#98A1B2]">
+                          {t.appShell.noNotifications}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <Link
                 to="/account"
                 aria-label={sidebarNav.items.signInRoleState}
-                className="w-[38px] h-[38px] rounded-full bg-[#E8EEF7] dark:bg-[#1F2530] border border-[#E0E7F1] dark:border-[#2A313D] flex items-center justify-center relative shrink-0"
+                className={`${
+                  isPaymentsScreen ? 'flex' : 'hidden lg:flex'
+                } w-[44px] h-[44px] rounded-full bg-[#E8EEF7] dark:bg-[#1F2530] border border-[#E0E7F1] dark:border-[#2A313D] items-center justify-center relative shrink-0 hover:border-[#0145F2]/50 transition-colors`}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -457,56 +840,58 @@ export const AppShell: React.FC<AppShellProps> = ({
                   <path d="M5.2 19.2c0-3.1 3.1-5.2 6.8-5.2s6.8 2.1 6.8 5.2v.6H5.2v-.6Z" />
                 </svg>
                 <span
-                  className="hidden dark:block absolute top-[7px] right-[6px] w-[4px] h-[4px] rounded-full bg-[#2E88FF]"
+                  className="hidden dark:block absolute top-[8px] right-[7px] w-[4px] h-[4px] rounded-full bg-[#2E88FF]"
                   aria-hidden="true"
                 />
               </Link>
-            )}
+            </div>
           </div>
         </header>
 
         {/* Toast Feedback */}
         {toastMessage && (
-          <div className="mx-4 mt-2 p-3.5 rounded-[18px] bg-[#15181C] border border-[#262B31] text-[#FFFFFF] text-[13px] font-medium flex items-center justify-between shadow-lg">
-            <span>{toastMessage}</span>
-            <button
-              type="button"
-              onClick={onDismissToast}
-              className="ml-4 text-[#98A1B2] hover:text-[#FFFFFF]"
-              aria-label={t.common.close}
-            >
-              <X className="w-4 h-4" />
-            </button>
+          <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 mt-2">
+            <div className="p-3.5 rounded-[18px] bg-[#15181C] border border-[#262B31] text-[#FFFFFF] text-[13px] font-medium flex items-center justify-between shadow-lg">
+              <span>{toastMessage}</span>
+              <button
+                type="button"
+                onClick={onDismissToast}
+                className="ml-4 min-w-[36px] min-h-[36px] flex items-center justify-center text-[#98A1B2] hover:text-[#FFFFFF]"
+                aria-label={t.common.close}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         )}
 
-        {/* Main Viewport */}
-        <main className="flex-1 px-4 pt-1 pb-6 w-full">
+        {/* Main Adaptive Viewport */}
+        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-1.5 pb-6 min-w-0">
           {activeRole === 'unauthenticated' &&
           location.pathname !== '/account' &&
           location.pathname !== '/onboarding' ? (
-            <div className="p-6 rounded-[22px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] my-6 text-center space-y-4 shadow-[0_2px_10px_rgba(17,19,24,0.04)] dark:shadow-none">
+            <div className="max-w-[480px] mx-auto p-6 rounded-[22px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] my-6 text-center space-y-4 shadow-[0_2px_10px_rgba(17,19,24,0.04)] dark:shadow-none">
               <div className="w-12 h-12 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] flex items-center justify-center mx-auto">
                 <Shield className="w-6 h-6" />
               </div>
               <h1 className="text-[18px] font-bold text-[#111318] dark:text-[#FFFFFF]">
                 {t.appShell.unauthTitle}
               </h1>
-              <p className="text-[13px] text-[#626A78] dark:text-[#98A1B2] leading-relaxed">
+              <p className="text-[13.5px] text-[#626A78] dark:text-[#98A1B2] leading-relaxed">
                 {t.appShell.unauthDesc}
               </p>
-              <div className="flex flex-col gap-2.5 pt-2">
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => switchRole('owner')}
-                  className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#0145F2] text-[#FFFFFF] text-[14px] font-semibold"
+                  className="flex-1 min-h-[46px] px-5 py-2.5 rounded-full bg-[#0145F2] text-[#FFFFFF] text-[14px] font-semibold"
                 >
                   {t.appShell.signInOwnerBtn}
                 </button>
                 <button
                   type="button"
                   onClick={() => switchRole('tenant')}
-                  className="min-h-[46px] px-5 py-2.5 rounded-full border border-[#D4DCE8] dark:border-[#2B313B] text-[14px] font-semibold text-[#111318] dark:text-[#FFFFFF]"
+                  className="flex-1 min-h-[46px] px-5 py-2.5 rounded-full border border-[#D4DCE8] dark:border-[#2B313B] text-[14px] font-semibold text-[#111318] dark:text-[#FFFFFF]"
                 >
                   {t.appShell.signInTenantBtn}
                 </button>
@@ -526,15 +911,15 @@ export const AppShell: React.FC<AppShellProps> = ({
         </main>
       </div>
 
-      {/* G. Authoritative 4-Item Reference Bottom Navigation Pill Bar: Home, Properties, Tenants, Payments */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 px-3 pb-3 pt-1 pointer-events-none pb-safe">
+      {/* G. Authoritative 4-Item Bottom Navigation Pill Bar (Mobile & Tablet; automatically replaced by desktop sidebar at >=1024px) */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-3 sm:px-6 pb-3 pt-1 pointer-events-none pb-safe">
         <nav
           aria-label="Primary bottom navigation"
-          className="pointer-events-auto max-w-[406px] mx-auto rounded-[32px] bg-[#F9FAFC] dark:bg-[#0D0E10] border border-[#E4E9F0] dark:border-[#222428] shadow-[0_6px_24px_rgba(17,19,24,0.08)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.8)] grid grid-cols-4 items-center h-[64px] px-2"
+          className="pointer-events-auto w-full max-w-[540px] mx-auto rounded-[32px] bg-[#F9FAFC]/95 dark:bg-[#0D0E10]/95 backdrop-blur-md border border-[#E4E9F0] dark:border-[#222428] shadow-[0_6px_24px_rgba(17,19,24,0.08)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.8)] grid grid-cols-4 items-center min-h-[64px] px-2"
         >
           <Link
             to={activeRole === 'tenant' ? '/tenant-portal' : '/'}
-            className={`relative h-full flex flex-col items-center justify-center transition-colors ${
+            className={`relative min-h-[56px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
               isHomeActive
                 ? 'text-[#0145F2]'
                 : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
@@ -553,7 +938,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <Home className="w-[21px] h-[21px] stroke-[2]" />
             )}
             <span
-              className={`text-[11px] mt-1 tracking-[-0.01em] leading-none truncate max-w-[82px] ${
+              className={`text-[11px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
                 isHomeActive
                   ? 'text-[#0145F2] font-semibold'
                   : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
@@ -568,7 +953,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           <Link
             to="/properties"
-            className={`relative h-full flex flex-col items-center justify-center transition-colors ${
+            className={`relative min-h-[56px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
               isPropertiesActive
                 ? 'text-[#0145F2]'
                 : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
@@ -576,7 +961,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           >
             <Building2 className="w-[21px] h-[21px] stroke-[2]" />
             <span
-              className={`text-[11px] mt-1 tracking-[-0.01em] leading-none truncate max-w-[86px] ${
+              className={`text-[11px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
                 isPropertiesActive
                   ? 'text-[#0145F2] font-semibold'
                   : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
@@ -591,7 +976,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           <Link
             to="/tenants"
-            className={`relative h-full flex flex-col items-center justify-center transition-colors ${
+            className={`relative min-h-[56px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
               isTenantsActive
                 ? 'text-[#0145F2]'
                 : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
@@ -599,7 +984,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           >
             <Users className="w-[21px] h-[21px] stroke-[2]" />
             <span
-              className={`text-[11px] mt-1 tracking-[-0.01em] leading-none truncate max-w-[86px] ${
+              className={`text-[11px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
                 isTenantsActive
                   ? 'text-[#0145F2] font-semibold'
                   : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
@@ -614,7 +999,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           <Link
             to="/receipts"
-            className={`relative h-full flex flex-col items-center justify-center transition-colors ${
+            className={`relative min-h-[56px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
               isPaymentsActive
                 ? 'text-[#0145F2]'
                 : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
@@ -653,7 +1038,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <CreditCard className="w-[21px] h-[21px] stroke-[2]" />
             )}
             <span
-              className={`text-[11px] mt-1 tracking-[-0.01em] leading-none truncate max-w-[86px] ${
+              className={`text-[11px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
                 isPaymentsActive
                   ? 'text-[#0145F2] font-semibold'
                   : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
@@ -668,9 +1053,9 @@ export const AppShell: React.FC<AppShellProps> = ({
         </nav>
       </div>
 
-      {/* Left-Anchored Slide-In Navigation Drawer with Expandable Nested Groups */}
+      {/* Left-Anchored Slide-In Navigation Drawer (Mobile & Tablet < 1024px) */}
       <div
-        className={`fixed inset-0 z-50 flex justify-start transition-opacity duration-200 motion-reduce:transition-none ${
+        className={`lg:hidden fixed inset-0 z-50 flex justify-start transition-opacity duration-200 motion-reduce:transition-none ${
           sidebarOpen
             ? 'opacity-100 pointer-events-auto'
             : 'opacity-0 pointer-events-none'
@@ -688,347 +1073,43 @@ export const AppShell: React.FC<AppShellProps> = ({
           id="akarai-left-navigation-drawer"
           aria-label={sidebarNav.aria.navigationDrawerLabel}
           onClick={(e) => e.stopPropagation()}
-          className={`relative z-10 w-[88vw] max-w-[356px] h-full bg-[#EDF1F5] dark:bg-[#0C0E10] text-[#111318] dark:text-[#FFFFFF] border-r border-[#E6ECF3] dark:border-[#22252A] flex flex-col overflow-y-auto px-4 pt-4 pb-8 shadow-2xl transform transition-transform duration-200 ease-out motion-reduce:transition-none ${
+          className={`relative z-10 w-[88vw] max-w-[356px] h-full bg-[#EDF1F5] dark:bg-[#0C0E10] text-[#111318] dark:text-[#FFFFFF] border-r border-[#E6ECF3] dark:border-[#22252A] flex flex-col overflow-y-auto px-4 pt-4 pb-8 pt-safe pb-safe shadow-2xl transform transition-transform duration-200 ease-out motion-reduce:transition-none ${
             sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
-          {/* Sidebar Header: Approved Akarai Horizontal Brand Logo & Close X */}
-          <div className="flex items-center justify-between gap-2 pb-3.5">
-            <Link
-              to="/"
-              onClick={() => setSidebarOpen(false)}
-              aria-label="Akarai — Property & Rent Management"
-              className="flex items-center min-w-0 focus:outline-none"
-            >
-              <AkaraiHorizontalBrandLogo className="h-[38px] max-w-[228px] w-auto" />
-            </Link>
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(false)}
-              className="w-[36px] h-[36px] rounded-full flex items-center justify-center text-[#111318] dark:text-[#FFFFFF] hover:bg-black/5 dark:hover:bg-white/10 transition-colors shrink-0"
-              aria-label={t.appShell.closeSidebarAria}
-            >
-              <X className="w-[21px] h-[21px] stroke-[2]" />
-            </button>
-          </div>
-
-          {/* Landlord Account Profile Card */}
-          <Link
-            to="/account"
-            onClick={() => setSidebarOpen(false)}
-            className="mt-1 p-3.5 rounded-[18px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.03)] dark:shadow-none flex items-center justify-between gap-3 hover:border-[#0145F2]/40 transition-colors"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-[42px] h-[42px] rounded-full bg-[#DCEBFF] dark:bg-[#153462] flex items-center justify-center shrink-0">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  className="w-[22px] h-[22px] text-[#0145F2] dark:text-[#5CA2FF]"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="8.2" r="3.6" />
-                  <path d="M5.2 19.2c0-3.1 3.1-5.2 6.8-5.2s6.8 2.1 6.8 5.2v.6H5.2v-.6Z" />
-                </svg>
-              </div>
-              <div className="min-w-0">
-                <div className="text-[15px] font-bold tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] truncate">
-                  {currentLanguage.uiStrings.sidebar.landlordAccount}
-                </div>
-                <div className="text-[12px] text-[#626A78] dark:text-[#98A1B2] truncate mt-0.5">
-                  {currentLanguage.uiStrings.sidebar.viewManageProfile}
-                </div>
-              </div>
-            </div>
-            <ChevronRight className="w-[18px] h-[18px] text-[#626A78] dark:text-[#8E96A4] stroke-[2] shrink-0" />
-          </Link>
-
-          {/* Expandable Nested Category Groups */}
-          <div className="mt-4 space-y-3">
-            {sidebarGroups.map((group) => {
-              const GroupIcon = group.icon;
-              const isExpanded = !!expandedGroups[group.id];
-              const hasActiveChild = group.items.some((item) =>
-                item.isActive(location.pathname, location.search)
-              );
-
-              return (
-                <div
-                  key={group.id}
-                  className={`rounded-[20px] bg-[#FFFFFF] dark:bg-[#15181C] border transition-colors overflow-hidden ${
-                    hasActiveChild
-                      ? 'border-[#0145F2]/40 dark:border-[#0145F2]/50 shadow-[0_2px_10px_rgba(1,69,242,0.06)]'
-                      : 'border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_10px_rgba(17,19,24,0.03)] dark:shadow-none'
-                  }`}
-                >
-                  {/* Group Header Toggle */}
-                  <button
-                    type="button"
-                    onClick={() => toggleGroup(group.id)}
-                    aria-expanded={isExpanded}
-                    className="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026] transition-colors text-left"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={`w-[32px] h-[32px] rounded-[10px] flex items-center justify-center shrink-0 ${
-                          hasActiveChild
-                            ? 'bg-[#0145F2] text-[#FFFFFF]'
-                            : 'bg-[#E7F0FF] dark:bg-[#1C2433] text-[#0145F2] dark:text-[#5CA2FF]'
-                        }`}
-                      >
-                        <GroupIcon className="w-[17px] h-[17px] stroke-[2.1]" />
-                      </div>
-                      <span className="text-[14.5px] font-bold tracking-[-0.01em] text-[#111318] dark:text-[#FFFFFF] leading-snug break-words">
-                        {group.title}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {hasActiveChild && !isExpanded && (
-                        <span
-                          className="w-2 h-2 rounded-full bg-[#0145F2]"
-                          aria-hidden="true"
-                        />
-                      )}
-                      {isExpanded ? (
-                        <ChevronDown className="w-[17px] h-[17px] text-[#626A78] dark:text-[#8E96A4] stroke-[2]" />
-                      ) : (
-                        <ChevronRight className="w-[17px] h-[17px] text-[#626A78] dark:text-[#8E96A4] stroke-[2]" />
-                      )}
-                    </div>
-                  </button>
-
-                  {/* Nested Group Items */}
-                  {isExpanded && (
-                    <div className="border-t border-[#EDF1F7] dark:border-[#242932] divide-y divide-[#EDF1F7] dark:divide-[#20252E] bg-[#FAFCFF] dark:bg-[#121519]">
-                      {group.items.map((item) => {
-                        const ItemIcon = item.icon;
-                        const active = item.isActive(location.pathname, location.search);
-
-                        if (item.isLanguageRow) {
-                          return (
-                            <div key={item.id}>
-                              <button
-                                type="button"
-                                onClick={() => setLanguagePickerOpen((prev) => !prev)}
-                                aria-expanded={languagePickerOpen}
-                                className={`w-full pl-5 pr-4 py-3 flex items-center justify-between gap-3 transition-colors text-left ${
-                                  active
-                                    ? 'bg-[#E7F0FF]/80 dark:bg-[#16233B] text-[#0145F2] dark:text-[#68A2FF]'
-                                    : 'hover:bg-[#F1F5FB] dark:hover:bg-[#1A1E24] text-[#111318] dark:text-[#E4E7EC]'
-                                }`}
-                              >
-                                <div className="flex items-center gap-3 min-w-0">
-                                  <Languages className="w-[18px] h-[18px] text-[#0145F2] dark:text-[#5CA2FF] stroke-[2] shrink-0" />
-                                  <span className="text-[13.5px] font-semibold tracking-[-0.01em] leading-snug break-words">
-                                    {item.label}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <span className="text-[12px] font-semibold text-[#0145F2] dark:text-[#68A2FF]">
-                                    {currentLanguage.englishName}
-                                  </span>
-                                  {languagePickerOpen ? (
-                                    <ChevronDown className="w-[16px] h-[16px] text-[#626A78] dark:text-[#8E96A4] stroke-[2]" />
-                                  ) : (
-                                    <ChevronRight className="w-[16px] h-[16px] text-[#626A78] dark:text-[#8E96A4] stroke-[2]" />
-                                  )}
-                                </div>
-                              </button>
-
-                              {languagePickerOpen && (
-                                <div
-                                  role="radiogroup"
-                                  aria-label={item.label}
-                                  className="bg-[#F2F6FC] dark:bg-[#0E1014] border-t border-[#E6ECF3] dark:border-[#242932] p-2.5 space-y-1.5"
-                                >
-                                  <div className="grid grid-cols-2 gap-1.5">
-                                    {SUPPORTED_LANGUAGES.map((lang) => {
-                                      const isSelected = lang.code === currentLanguage.code;
-                                      return (
-                                        <button
-                                          key={lang.code}
-                                          type="button"
-                                          role="radio"
-                                          aria-checked={isSelected}
-                                          onClick={() => selectLanguage(lang.code)}
-                                          className={`px-3 py-2 rounded-[14px] border text-left transition-colors flex items-center justify-between gap-1.5 ${
-                                            isSelected
-                                              ? 'bg-[#0145F2] text-[#FFFFFF] border-[#0145F2] shadow-[0_2px_8px_rgba(1,69,242,0.22)]'
-                                              : 'bg-[#FFFFFF] dark:bg-[#171B22] text-[#111318] dark:text-[#E4E7EC] border-[#E6ECF3] dark:border-[#262B31] hover:border-[#0145F2]/50'
-                                          }`}
-                                        >
-                                          <div className="min-w-0">
-                                            <div className="text-[12.5px] font-bold leading-tight truncate">
-                                              {lang.englishName}
-                                            </div>
-                                            <div
-                                              className={`text-[11px] truncate mt-0.5 ${
-                                                isSelected
-                                                  ? 'text-white/85'
-                                                  : 'text-[#0145F2] dark:text-[#68A2FF]'
-                                              }`}
-                                            >
-                                              {lang.nativeName}
-                                            </div>
-                                          </div>
-                                          {isSelected && (
-                                            <Check className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
-                                          )}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                  <Link
-                                    to="/language"
-                                    onClick={() => setSidebarOpen(false)}
-                                    className="block pt-1 text-center text-[11.5px] font-semibold text-[#0145F2] dark:text-[#68A2FF] hover:underline"
-                                  >
-                                    {t.appShell.fullLanguageDetailsLink}
-                                  </Link>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        }
-
-                        return (
-                          <Link
-                            key={item.id}
-                            to={item.to}
-                            aria-current={active ? 'page' : undefined}
-                            onClick={() => setSidebarOpen(false)}
-                            className={`pl-5 pr-4 py-3 flex items-center justify-between gap-3 transition-colors relative ${
-                              active
-                                ? 'bg-[#E7F0FF]/90 dark:bg-[#16233B] text-[#0145F2] dark:text-[#68A2FF]'
-                                : 'hover:bg-[#F1F5FB] dark:hover:bg-[#1A1E24] text-[#111318] dark:text-[#E4E7EC]'
-                            }`}
-                          >
-                            {active && (
-                              <span
-                                className="absolute left-0 top-2 bottom-2 w-[3.5px] rounded-r-full bg-[#0145F2]"
-                                aria-hidden="true"
-                              />
-                            )}
-                            <div className="flex items-center gap-3 min-w-0">
-                              {item.badgeVariant === 'pro' ? (
-                                <Crown className="w-[18px] h-[18px] text-[#F5A623] fill-[#F5A623] shrink-0" />
-                              ) : (
-                                <ItemIcon
-                                  className={`w-[18px] h-[18px] stroke-[2] shrink-0 ${
-                                    active
-                                      ? 'text-[#0145F2] dark:text-[#68A2FF]'
-                                      : 'text-[#0145F2] dark:text-[#5CA2FF]'
-                                  }`}
-                                />
-                              )}
-                              <span
-                                className={`text-[13.5px] tracking-[-0.01em] leading-snug break-words ${
-                                  active ? 'font-bold' : 'font-semibold'
-                                }`}
-                              >
-                                {item.label}
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-2 shrink-0">
-                              {item.badgeVariant === 'pro' && item.badgeText && (
-                                <span className="px-2.5 py-0.5 rounded-full bg-[#FFC82C] text-[#111318] text-[11px] font-bold leading-tight">
-                                  {item.badgeText}
-                                </span>
-                              )}
-                              {item.badgeVariant === 'dot' && (
-                                <span
-                                  className="w-[8px] h-[8px] rounded-full bg-[#0145F2]"
-                                  aria-hidden="true"
-                                />
-                              )}
-                              {active ? (
-                                <span className="px-2 py-0.5 rounded-full bg-[#0145F2] text-[#FFFFFF] text-[10.5px] font-bold">
-                                  {sidebarNav.aria.currentScreenBadge}
-                                </span>
-                              ) : (
-                                <ChevronRight className="w-[16px] h-[16px] text-[#626A78] dark:text-[#8E96A4] stroke-[2]" />
-                              )}
-                            </div>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Optional Install App Controls if installable */}
-          {!isInstalled && (isInstallable || isIOS) && (
-            <div className="mt-4">
-              {isInstallable && (
-                <button
-                  type="button"
-                  onClick={install}
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-[18px] bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#68A2FF] text-[13px] font-semibold flex items-center justify-center gap-2"
-                >
-                  <Download className="w-4 h-4" />
-                  {t.appShell.installAppBtn}
-                </button>
-              )}
-              {isIOS && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSidebarOpen(false);
-                    setShowIOSGuide(true);
-                  }}
-                  className="w-full mt-2 min-h-[44px] px-4 py-2.5 rounded-[18px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] text-[13px] font-semibold"
-                >
-                  {t.appShell.installIosBtn}
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Log Out Button Card */}
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={() => {
-                switchRole('unauthenticated');
-                setSidebarOpen(false);
-              }}
-              className="w-full px-4 py-3.5 rounded-[18px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.03)] dark:shadow-none flex items-center gap-3.5 text-[#E82C33] dark:text-[#FF5A5F] hover:bg-[#FFE8E8]/50 dark:hover:bg-[#3A1619]/40 transition-colors"
-            >
-              <LogOut className="w-[20px] h-[20px] stroke-[2]" />
-              <span className="text-[14.5px] font-bold tracking-[-0.01em]">
-                {currentLanguage.uiStrings.sidebar.logOut}
-              </span>
-            </button>
-          </div>
+          {renderSidebarContents(false)}
         </aside>
       </div>
 
       {/* Global Search Modal */}
       {searchOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-xs p-4 pt-14">
-          <div className="w-full max-w-[406px] rounded-[24px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] overflow-hidden shadow-2xl">
-            <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#E6ECF3] dark:border-[#262B31]">
-              <Search className="w-[18px] h-[18px] text-[#626A78] dark:text-[#98A1B2]" />
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-xs p-4 pt-12 sm:pt-16"
+          onClick={() => setSearchOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[560px] rounded-[24px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] overflow-hidden shadow-2xl"
+          >
+            <div className="flex items-center gap-3 px-4 py-3 border-b border-[#E6ECF3] dark:border-[#262B31]">
+              <Search className="w-[18px] h-[18px] text-[#626A78] dark:text-[#98A1B2] shrink-0" />
               <input
                 type="text"
                 autoFocus
                 placeholder={t.appShell.searchModalPlaceholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="flex-1 text-[14px] bg-transparent focus:outline-none text-[#111318] dark:text-[#FFFFFF] placeholder:text-[#707887] dark:placeholder:text-[#8A93A3]"
+                className="flex-1 min-h-[40px] text-[14px] bg-transparent focus:outline-none text-[#111318] dark:text-[#FFFFFF] placeholder:text-[#707887] dark:placeholder:text-[#8A93A3]"
               />
               <button
                 type="button"
                 onClick={() => setSearchOpen(false)}
-                className="min-h-[34px] px-2.5 text-[13px] font-semibold text-[#0145F2]"
+                className="min-h-[44px] px-3 text-[13px] font-semibold text-[#0145F2]"
               >
                 {t.common.close}
               </button>
             </div>
-            <div className="p-4 max-h-96 overflow-y-auto space-y-4 text-xs">
+            <div className="p-4 max-h-[70dvh] overflow-y-auto space-y-4 text-xs">
               {!q && (
                 <p className="text-[#626A78] dark:text-[#98A1B2] leading-relaxed">
                   {t.appShell.searchModalHint}

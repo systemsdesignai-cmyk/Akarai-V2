@@ -125,29 +125,31 @@ export const FinancialDashboardScreen: React.FC<{
         backLabel={t.common.home}
       />
 
-      <select
-        value={selectedPropertyId}
-        onChange={(e) => setSelectedPropertyId(e.target.value)}
-        className="w-full min-h-[42px] px-3.5 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#FFFFFF] dark:bg-[#15181C] text-[13px] font-semibold text-[#111318] dark:text-[#FFFFFF]"
-      >
-        <option value="all">{t.financialsReportsSettings.allPortfolioProperties} ({properties.length})</option>
-        {properties.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-          </option>
-        ))}
-      </select>
+      <div className="max-w-md">
+        <select
+          value={selectedPropertyId}
+          onChange={(e) => setSelectedPropertyId(e.target.value)}
+          className="w-full min-h-[44px] px-3.5 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#FFFFFF] dark:bg-[#15181C] text-[13px] font-semibold text-[#111318] dark:text-[#FFFFFF]"
+        >
+          <option value="all">{t.financialsReportsSettings.allPortfolioProperties} ({properties.length})</option>
+          {properties.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
 
       {/* Primary Net Operating Income Hero Card */}
-      <DSCard className="p-4 flex items-center justify-between">
+      <DSCard className="p-4 sm:p-5 flex items-center justify-between gap-3">
         <div>
           <div className="text-[13px] font-medium text-[#5A6270] dark:text-[#98A1B2]">
             {t.financialsReportsSettings.cashNoiLabel}
           </div>
-          <div className="text-[28px] font-extrabold tracking-[-0.03em] text-[#111318] dark:text-[#FFFFFF] leading-tight mt-0.5">
+          <div className="text-[28px] sm:text-[32px] font-extrabold tracking-[-0.03em] tabular-nums text-[#111318] dark:text-[#FFFFFF] leading-tight mt-0.5">
             {formatZAR(cashOperatingIncomeCents)}
           </div>
-          <div className="flex items-center gap-2 mt-2">
+          <div className="flex flex-wrap items-center gap-2 mt-2">
             <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#DCF6E6] dark:bg-[#103824] text-[#0D944B] dark:text-[#2FE07D] text-[11.5px] font-bold">
               {occupancyPct}% {t.financialsReportsSettings.occupancyBadgeSuffix}
             </span>
@@ -164,8 +166,8 @@ export const FinancialDashboardScreen: React.FC<{
         </div>
       </DSCard>
 
-      {/* 2x2 Summary KPI Grid */}
-      <div className="grid grid-cols-2 gap-2.5">
+      {/* Summary KPI Grid (2-col mobile/tablet, 4-col desktop) */}
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         <DSCard className="p-3.5">
           <div className="text-[11.5px] font-medium text-[#626A78] dark:text-[#98A1B2]">
             {t.financialsReportsSettings.accruedExpectedRentLabel}
@@ -220,6 +222,7 @@ export const FinancialDashboardScreen: React.FC<{
         <h2 className="text-[16px] font-bold tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] px-0.5">
           {t.financialsReportsSettings.perPropertyBreakdownHeading}
         </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
         {scopedProps.map((p) => {
           const pUnits = units.filter((u) => u.propertyId === p.id);
           const pOcc = pUnits.filter((u) => u.status === 'occupied').length;
@@ -239,17 +242,17 @@ export const FinancialDashboardScreen: React.FC<{
 
           return (
             <DSCard key={p.id} className="p-4 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF] truncate">
                     {p.name}
                   </div>
-                  <div className="text-[12px] text-[#626A78] dark:text-[#98A1B2]">
+                  <div className="text-[12px] text-[#626A78] dark:text-[#98A1B2] truncate">
                     {pOcc}/{pUnits.length} {t.financialsReportsSettings.unitsOccupiedSuffix} · {p.suburb}
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-[15px] font-bold text-[#0FA958] dark:text-[#2FE07D]">
+                <div className="text-right shrink-0">
+                  <div className="text-[15px] font-bold tabular-nums text-[#0FA958] dark:text-[#2FE07D]">
                     {formatZAR(collected - exp)}
                   </div>
                   <div className="text-[11px] text-[#626A78] dark:text-[#98A1B2]">
@@ -258,22 +261,22 @@ export const FinancialDashboardScreen: React.FC<{
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#EDF1F7] dark:border-[#242932] text-[12px]">
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2 pt-2 border-t border-[#EDF1F7] dark:border-[#242932] text-[12px]">
                 <div>
                   <div className="text-[#626A78] dark:text-[#98A1B2]">{t.financialsReportsSettings.accruedShort}</div>
-                  <div className="font-bold text-[#111318] dark:text-[#FFFFFF]">
+                  <div className="font-bold tabular-nums text-[#111318] dark:text-[#FFFFFF]">
                     {formatZAR(accrued)}
                   </div>
                 </div>
                 <div>
                   <div className="text-[#626A78] dark:text-[#98A1B2]">{t.financialsReportsSettings.expensesShort}</div>
-                  <div className="font-bold text-[#111318] dark:text-[#FFFFFF]">
+                  <div className="font-bold tabular-nums text-[#111318] dark:text-[#FFFFFF]">
                     {formatZAR(exp)}
                   </div>
                 </div>
                 <div>
                   <div className="text-[#626A78] dark:text-[#98A1B2]">{t.financialsReportsSettings.depositsShort}</div>
-                  <div className="font-bold text-[#111318] dark:text-[#FFFFFF]">
+                  <div className="font-bold tabular-nums text-[#111318] dark:text-[#FFFFFF]">
                     {formatZAR(depLiab)}
                   </div>
                 </div>
@@ -281,6 +284,7 @@ export const FinancialDashboardScreen: React.FC<{
             </DSCard>
           );
         })}
+        </div>
       </div>
     </div>
   );
@@ -352,7 +356,7 @@ export const ReportsAndExportsScreen: React.FC<{
               </div>
             </div>
 
-            <div className="space-y-2 pt-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
               {(
                 [
                   { id: 'payments', label: t.financialsReportsSettings.exportPaymentsLabel, sub: t.financialsReportsSettings.exportPaymentsSub },
@@ -547,8 +551,10 @@ export const SettingsAndAccessScreen: React.FC<{
         backLabel={t.common.home}
       />
 
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+      <div className="lg:col-span-6 space-y-4">
       {/* Landlord / Portfolio Display Name */}
-      <DSCard className="p-4 space-y-2.5">
+      <DSCard className="p-4 sm:p-5 space-y-2.5">
         <div>
           <h2 className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
             Landlord / Portfolio Name
@@ -571,7 +577,7 @@ export const SettingsAndAccessScreen: React.FC<{
               setSavingDisplayName(false);
             }
           }}
-          className="flex items-center gap-2"
+          className="flex flex-col min-[360px]:flex-row items-stretch min-[360px]:items-center gap-2"
         >
           <input
             type="text"
@@ -583,7 +589,7 @@ export const SettingsAndAccessScreen: React.FC<{
           <button
             type="submit"
             disabled={savingDisplayName}
-            className="min-h-[44px] px-4 rounded-full bg-[#0145F2] hover:bg-[#0039CC] text-white text-[12.5px] font-semibold disabled:opacity-60 shrink-0"
+            className="min-h-[44px] px-5 rounded-full bg-[#0145F2] hover:bg-[#0039CC] text-white text-[13px] font-semibold disabled:opacity-60 shrink-0"
           >
             {savingDisplayName ? t.common.saving : 'Save'}
           </button>
@@ -591,7 +597,7 @@ export const SettingsAndAccessScreen: React.FC<{
       </DSCard>
 
       {/* Appearance Theme Control (Light / Dark / System Default) */}
-      <DSCard className="p-4 space-y-3">
+      <DSCard className="p-4 sm:p-5 space-y-3">
         <div>
           <h2 className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
             {t.financialsReportsSettings.appearanceHeading}
@@ -604,7 +610,7 @@ export const SettingsAndAccessScreen: React.FC<{
         <div
           role="radiogroup"
           aria-label={t.financialsReportsSettings.appearanceHeading}
-          className="grid grid-cols-3 gap-2 pt-1"
+          className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2 pt-1"
         >
           {(
             [
@@ -696,9 +702,12 @@ export const SettingsAndAccessScreen: React.FC<{
 
       {/* Multilingual In-App Keyboard Settings Section */}
       <AkaraiKeyboardSettingsSection onNotify={onNotify} />
+      </div>
 
+      {/* Right Column: Sync, Reset & Audit */}
+      <div className="lg:col-span-6 space-y-4">
       {/* Financial Revision Conflict Queue */}
-      <DSCard className="p-4 space-y-3">
+      <DSCard className="p-4 sm:p-5 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
             {t.financialsReportsSettings.syncQueueHeading}
@@ -832,7 +841,7 @@ export const SettingsAndAccessScreen: React.FC<{
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5">
             <DSButton
               type="button"
               variant="secondary"
@@ -852,7 +861,7 @@ export const SettingsAndAccessScreen: React.FC<{
       </DSCard>
 
       {/* Audit Trail & Cloud Boundary */}
-      <DSCard className="p-4 space-y-2.5">
+      <DSCard className="p-4 sm:p-5 space-y-2.5">
         <h3 className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
           {t.financialsReportsSettings.recentAuditEventsHeading} ({auditEvents.length})
         </h3>
@@ -873,6 +882,8 @@ export const SettingsAndAccessScreen: React.FC<{
           <div>{boundary.productionDisclaimers[0]}</div>
         </div>
       </DSCard>
+      </div>
+      </div>
     </div>
   );
 };
@@ -892,7 +903,8 @@ export const LanguageScreen: React.FC<{
         backLabel={t.common.home}
       />
 
-      <DSCard className="divide-y divide-[#EDF1F7] dark:divide-[#242932] overflow-hidden">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+      <DSCard className="lg:col-span-7 divide-y divide-[#EDF1F7] dark:divide-[#242932] overflow-hidden">
         {SUPPORTED_LANGUAGES.map((lang) => {
           const isSelected = lang.code === languageCode;
           return (
@@ -903,7 +915,7 @@ export const LanguageScreen: React.FC<{
                 selectLanguage(lang.code);
                 onNotify(`${lang.englishName} (${lang.nativeName})`);
               }}
-              className={`w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left transition-colors ${
+              className={`w-full min-h-[60px] px-4 py-3.5 flex items-center justify-between gap-3 text-left transition-colors ${
                 isSelected
                   ? 'bg-[#E7F0FF]/60 dark:bg-[#132247]/50'
                   : 'hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026]'
@@ -920,7 +932,7 @@ export const LanguageScreen: React.FC<{
                   {lang.code.toUpperCase()}
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
                       {lang.englishName}
                     </span>
@@ -951,7 +963,8 @@ export const LanguageScreen: React.FC<{
         })}
       </DSCard>
 
-      <DSCard className="p-4 space-y-1.5">
+      <div className="lg:col-span-5 space-y-4">
+      <DSCard className="p-4 sm:p-5 space-y-1.5">
         <div className="text-[13px] font-bold text-[#111318] dark:text-[#FFFFFF]">
           {t.financialsReportsSettings.activeLanguageHeading} {currentLanguage.englishName} ({currentLanguage.nativeName})
         </div>
@@ -961,7 +974,7 @@ export const LanguageScreen: React.FC<{
       </DSCard>
 
       {/* Translation Coverage & Native-Speaker Verification Report */}
-      <DSCard className="p-4 space-y-3">
+      <DSCard className="p-4 sm:p-5 space-y-3">
         <div>
           <h2 className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
             {t.financialsReportsSettings.coverageReportTitle}
@@ -1006,6 +1019,8 @@ export const LanguageScreen: React.FC<{
           </div>
         )}
       </DSCard>
+      </div>
+      </div>
     </div>
   );
 };
@@ -1099,7 +1114,7 @@ export const SubscriptionAndBillingScreen: React.FC<{
       </DSCard>
 
       {/* Plan Tier Selector */}
-      <div className="space-y-2.5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
         {plans.map((p) => {
           const active = selectedPlan === p.id;
           return (
@@ -1152,7 +1167,8 @@ export const HelpAndSupportScreen: React.FC = () => {
         backLabel={t.common.home}
       />
 
-      <DSCard className="p-4 space-y-3">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+      <DSCard className="lg:col-span-7 p-4 sm:p-5 space-y-3">
         <div className="flex items-center gap-2.5">
           <div className="w-[36px] h-[36px] rounded-[12px] bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] flex items-center justify-center">
             <HelpCircle className="w-5 h-5" />
@@ -1203,7 +1219,7 @@ export const HelpAndSupportScreen: React.FC = () => {
         </div>
       </DSCard>
 
-      <div className="space-y-2.5">
+      <div className="lg:col-span-5 space-y-2.5">
         <Link
           to="/onboarding"
           className="p-4 rounded-[18px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] flex items-center justify-between gap-3 hover:border-[#0145F2]/40 transition-colors"
@@ -1263,6 +1279,7 @@ export const HelpAndSupportScreen: React.FC = () => {
           </div>
           <ChevronRight className="w-[18px] h-[18px] text-[#626A78]" />
         </Link>
+      </div>
       </div>
     </div>
   );
@@ -1340,7 +1357,8 @@ export const BackupAndRestoreScreen: React.FC<{
         <strong>Privacy &amp; POPIA Notice:</strong> Exported JSON backups are unencrypted and contain tenant personal details and financial ledger records. Store backup files securely and avoid sharing over public channels.
       </div>
 
-      <DSCard className="p-4 space-y-3">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+      <DSCard className="lg:col-span-5 p-4 sm:p-5 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
@@ -1382,7 +1400,7 @@ export const BackupAndRestoreScreen: React.FC<{
       </DSCard>
 
       {/* Restore Section with Validation & Preview */}
-      <DSCard className="p-4 space-y-3.5 text-[13px]">
+      <DSCard className="lg:col-span-7 p-4 sm:p-5 space-y-3.5 text-[13px]">
         <h2 className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF] flex items-center gap-2">
           <Upload className="w-4 h-4 text-[#0145F2]" />
           {t.financialsReportsSettings.validateRestoreHeading}
@@ -1429,7 +1447,7 @@ export const BackupAndRestoreScreen: React.FC<{
             <div className="font-bold text-[#0D944B] dark:text-[#2FE07D] text-[12.5px]">
               {t.financialsReportsSettings.validatedPrefix}: {previewEnvelope.schemaName} (v{previewEnvelope.schemaVersion})
             </div>
-            <div className="grid grid-cols-3 gap-2 font-mono text-[11.5px]">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-[11.5px]">
               <div>Properties: {previewEnvelope.counts.properties}</div>
               <div>Units: {previewEnvelope.counts.units}</div>
               <div>Tenants: {previewEnvelope.counts.tenantProfiles}</div>
@@ -1437,7 +1455,7 @@ export const BackupAndRestoreScreen: React.FC<{
               <div>Charges: {previewEnvelope.counts.charges}</div>
               <div>Receipts: {previewEnvelope.counts.receipts}</div>
             </div>
-            <div className="flex flex-col gap-2 pt-1">
+            <div className="flex flex-col sm:flex-row gap-2 pt-1">
               <DSButton
                 type="button"
                 variant="primary"
@@ -1459,6 +1477,7 @@ export const BackupAndRestoreScreen: React.FC<{
           </div>
         )}
       </DSCard>
+      </div>
     </div>
   );
 };
@@ -1550,13 +1569,13 @@ export const TenantPortalScreen: React.FC<{
 
       {/* Balance & Deposit Summary */}
       {mySummary && (
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2.5 sm:gap-3">
           <DSCard className="p-3.5 text-center">
             <div className="text-[11px] font-medium text-[#626A78] dark:text-[#98A1B2]">
               {t.financialsReportsSettings.balanceDueLabel}
             </div>
             <div
-              className={`text-[16px] font-bold mt-1 ${
+              className={`text-[16px] sm:text-[18px] font-bold tabular-nums mt-1 ${
                 mySummary.netBalanceDueCents > 0
                   ? 'text-[#E82C33] dark:text-[#FF5A5F]'
                   : 'text-[#0FA958] dark:text-[#2FE07D]'
@@ -1570,7 +1589,7 @@ export const TenantPortalScreen: React.FC<{
             <div className="text-[11px] font-medium text-[#626A78] dark:text-[#98A1B2]">
               {t.financialsReportsSettings.totalPaidLabel}
             </div>
-            <div className="text-[16px] font-bold text-[#111318] dark:text-[#FFFFFF] mt-1">
+            <div className="text-[16px] sm:text-[18px] font-bold tabular-nums text-[#111318] dark:text-[#FFFFFF] mt-1">
               {formatZAR(mySummary.totalAllocatedPaidCents)}
             </div>
           </DSCard>
@@ -1579,15 +1598,17 @@ export const TenantPortalScreen: React.FC<{
             <div className="text-[11px] font-medium text-[#626A78] dark:text-[#98A1B2]">
               {t.financialsReportsSettings.depositHeldLabel}
             </div>
-            <div className="text-[16px] font-bold text-[#0145F2] dark:text-[#68A2FF] mt-1">
+            <div className="text-[16px] sm:text-[18px] font-bold tabular-nums text-[#0145F2] dark:text-[#68A2FF] mt-1">
               {formatZAR(mySummary.depositHeldLiabilityCents)}
             </div>
           </DSCard>
         </div>
       )}
 
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+      <div className="lg:col-span-7 space-y-4">
       {/* My Downloadable Receipts */}
-      <DSCard className="p-4 space-y-2.5">
+      <DSCard className="p-4 sm:p-5 space-y-2.5">
         <h2 className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
           {t.financialsReportsSettings.myPaymentReceiptsHeading} ({myReceipts.length})
         </h2>
@@ -1609,13 +1630,13 @@ export const TenantPortalScreen: React.FC<{
                   </div>
                 </div>
                 <div className="flex items-center gap-2.5">
-                  <span className="font-bold text-[#0FA958] dark:text-[#2FE07D]">
+                  <span className="font-bold tabular-nums text-[#0FA958] dark:text-[#2FE07D]">
                     {formatZAR(r.amountCents)}
                   </span>
                   <button
                     type="button"
                     onClick={() => downloadReceiptPDF(r)}
-                    className="min-h-[34px] px-3 py-1 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#68A2FF] text-[12px] font-semibold flex items-center gap-1"
+                    className="min-h-[38px] px-3 py-1 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#68A2FF] text-[12px] font-semibold flex items-center gap-1"
                   >
                     <Download className="w-3.5 h-3.5" /> {t.common.pdf}
                   </button>
@@ -1626,45 +1647,8 @@ export const TenantPortalScreen: React.FC<{
         )}
       </DSCard>
 
-      {/* Report Maintenance Issue */}
-      <DSCard className="p-4 space-y-3">
-        <h2 className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
-          {t.financialsReportsSettings.reportMaintHeading}
-        </h2>
-        <form onSubmit={handleTenantSubmitMaintenance} className="space-y-3 text-[13px]">
-          <div>
-            <label className="block text-[12px] font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1">
-              {t.financialsReportsSettings.whatNeedsRepairLabel}
-            </label>
-            <input
-              type="text"
-              required
-              placeholder={t.financialsReportsSettings.whatNeedsRepairPlaceholder}
-              value={issueTitle}
-              onChange={(e) => setIssueTitle(e.target.value)}
-              className="w-full min-h-[42px] px-3.5 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF]"
-            />
-          </div>
-          <div>
-            <label className="block text-[12px] font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1">
-              {t.financialsReportsSettings.detailsAccessTimeLabel}
-            </label>
-            <textarea
-              rows={3}
-              placeholder={t.financialsReportsSettings.detailsAccessTimePlaceholder}
-              value={issueDesc}
-              onChange={(e) => setIssueDesc(e.target.value)}
-              className="w-full p-3 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF]"
-            />
-          </div>
-          <DSButton type="submit" variant="primary" fullWidth>
-            {t.financialsReportsSettings.submitMaintRequestBtn}
-          </DSButton>
-        </form>
-      </DSCard>
-
       {/* My Repair Requests & Notices */}
-      <DSCard className="p-4 space-y-2.5 text-[12.5px]">
+      <DSCard className="p-4 sm:p-5 space-y-2.5 text-[12.5px]">
         <h2 className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
           {t.financialsReportsSettings.myRepairsNoticesHeading}
         </h2>
@@ -1693,6 +1677,45 @@ export const TenantPortalScreen: React.FC<{
           ))}
         </div>
       </DSCard>
+      </div>
+
+      {/* Report Maintenance Issue */}
+      <DSCard className="lg:col-span-5 p-4 sm:p-5 space-y-3">
+        <h2 className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
+          {t.financialsReportsSettings.reportMaintHeading}
+        </h2>
+        <form onSubmit={handleTenantSubmitMaintenance} className="space-y-3 text-[13px]">
+          <div>
+            <label className="block text-[12px] font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1">
+              {t.financialsReportsSettings.whatNeedsRepairLabel}
+            </label>
+            <input
+              type="text"
+              required
+              placeholder={t.financialsReportsSettings.whatNeedsRepairPlaceholder}
+              value={issueTitle}
+              onChange={(e) => setIssueTitle(e.target.value)}
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF]"
+            />
+          </div>
+          <div>
+            <label className="block text-[12px] font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1">
+              {t.financialsReportsSettings.detailsAccessTimeLabel}
+            </label>
+            <textarea
+              rows={3}
+              placeholder={t.financialsReportsSettings.detailsAccessTimePlaceholder}
+              value={issueDesc}
+              onChange={(e) => setIssueDesc(e.target.value)}
+              className="w-full p-3 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF]"
+            />
+          </div>
+          <DSButton type="submit" variant="primary" fullWidth>
+            {t.financialsReportsSettings.submitMaintRequestBtn}
+          </DSButton>
+        </form>
+      </DSCard>
+      </div>
     </div>
   );
 };

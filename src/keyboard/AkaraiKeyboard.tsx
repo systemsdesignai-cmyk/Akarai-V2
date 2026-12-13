@@ -571,13 +571,13 @@ export const AkaraiKeyboard: React.FC<{
     return (
       <div
         ref={keyboardContainerRef}
-        className="fixed bottom-[78px] left-1/2 -translate-x-1/2 w-full max-w-[430px] px-4 z-50 pointer-events-none flex justify-start"
+        className="fixed bottom-[calc(88px+env(safe-area-inset-bottom,0px))] left-4 sm:left-6 lg:left-[304px] xl:left-[320px] lg:bottom-8 z-50 pointer-events-none flex justify-start"
       >
         <button
           type="button"
           onMouseDown={(e) => e.preventDefault()}
           onClick={handleSwitchToAkaraiKeyboard}
-          className="pointer-events-auto h-[38px] px-3.5 rounded-full bg-[#FFFFFF] dark:bg-[#161920] border border-[#0145F2] text-[#0145F2] dark:text-[#68A2FF] shadow-[0_6px_20px_rgba(1,69,242,0.22)] flex items-center gap-2 text-[12.5px] font-bold transition-transform active:scale-95"
+          className="pointer-events-auto min-h-[44px] px-3.5 rounded-full bg-[#FFFFFF] dark:bg-[#161920] border border-[#0145F2] text-[#0145F2] dark:text-[#68A2FF] shadow-[0_6px_20px_rgba(1,69,242,0.22)] flex items-center gap-2 text-[12.5px] font-bold transition-transform active:scale-95"
         >
           <KeyboardIcon className="w-4 h-4 stroke-[2.2]" />
           <span>
@@ -647,7 +647,7 @@ export const AkaraiKeyboard: React.FC<{
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => handleInsertText(displayChar)}
-                  className={`${keyHeightClass} flex-1 min-w-[28px] max-w-[39px] rounded-[11px] bg-[#FFFFFF] dark:bg-[#1B1F26] hover:bg-[#F5F8FC] dark:hover:bg-[#242933] active:bg-[#0145F2] active:text-[#FFFFFF] border border-[#E1E7F0] dark:border-[#2A303B] shadow-[0_1px_2px_rgba(17,19,24,0.06)] dark:shadow-none text-[17px] font-semibold text-[#111318] dark:text-[#FFFFFF] flex items-center justify-center select-none transition-colors`}
+                  className={`${keyHeightClass} flex-1 min-w-[26px] max-w-[54px] rounded-[11px] bg-[#FFFFFF] dark:bg-[#1B1F26] hover:bg-[#F5F8FC] dark:hover:bg-[#242933] active:bg-[#0145F2] active:text-[#FFFFFF] border border-[#E1E7F0] dark:border-[#2A303B] shadow-[0_1px_2px_rgba(17,19,24,0.06)] dark:shadow-none text-[17px] font-semibold text-[#111318] dark:text-[#FFFFFF] flex items-center justify-center select-none transition-colors`}
                 >
                   {displayChar}
                 </button>
@@ -787,9 +787,9 @@ export const AkaraiKeyboard: React.FC<{
           // Prevent clicking keyboard chrome from blurring the active text input
           e.preventDefault();
         }}
-        className="fixed bottom-0 left-0 right-0 z-[60] flex justify-center pointer-events-none pb-safe"
+        className="fixed bottom-0 left-0 right-0 lg:left-[276px] xl:left-[292px] z-[60] flex justify-center pointer-events-none pb-safe"
       >
-        <div className="pointer-events-auto w-full max-w-[430px] rounded-t-[26px] bg-[#EDF1F6] dark:bg-[#0E1014] border-t border-[#DCE3EE] dark:border-[#232832] shadow-[0_-10px_32px_rgba(17,19,24,0.16)] dark:shadow-[0_-12px_36px_rgba(0,0,0,0.85)] px-2.5 pt-2.5 pb-3 transition-colors select-none">
+        <div className="pointer-events-auto w-full max-w-[640px] rounded-t-[26px] bg-[#EDF1F6] dark:bg-[#0E1014] border-t sm:border-x border-[#DCE3EE] dark:border-[#232832] shadow-[0_-10px_32px_rgba(17,19,24,0.16)] dark:shadow-[0_-12px_36px_rgba(0,0,0,0.85)] px-2.5 sm:px-4 pt-2.5 pb-3 transition-colors select-none">
           {/* Key press preview floating indicator */}
           {previewKeyLabel && (
             <div className="fixed bottom-[275px] left-1/2 -translate-x-1/2 z-[70] px-4 py-1.5 rounded-full bg-[#0145F2] text-[#FFFFFF] text-[16px] font-bold shadow-lg pointer-events-none">
