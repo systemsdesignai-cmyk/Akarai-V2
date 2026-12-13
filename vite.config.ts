@@ -66,6 +66,7 @@ export default defineConfig(({ command, isPreview }) => {
           ],
         },
         workbox: {
+          mode: 'production',
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,webp,woff,woff2}'],
           globIgnores: ['assets/aistudio/**', '404.html', 'icon.svg', 'akarai-icon-raster-wrapper.svg'],

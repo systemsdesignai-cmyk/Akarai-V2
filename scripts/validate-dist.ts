@@ -1,36 +1,122 @@
 /**
  * Pre-deployment validation gate for AKARAI production GitHub Pages artifacts.
  *
- * Verifies:
- * 1. Required build, SPA fallback, PWA, and deployment metadata files exist in dist/
- * 2. Zero symlinks and zero leftover design-review uploads (assets/aistudio/)
- * 3. Base path consistency across index.html, manifest.webmanifest, and sw.js
- * 4. No duplicate precache entries in Workbox service worker (dist/sw.js)
- * 5. Artifact size & file count within safe GitHub Pages operational budgets
- * 6. Basic static secret-leak scan across generated HTML/JS/JSON files
+ * Verifies all 9 production artifact checks:
+ * 1. Required production, SPA fallback, PWA, and deployment metadata files exist in dist/
+ * 2. Zero symlinks in dist/
+ * 3. Unused design-review reference uploads (assets/aistudio/) are pruned
+ * 4. Artifact size & file count within safe GitHub Pages operational budgets
+ * 5. PWA manifest base path & icons alignment
+ * 6. Base path consistency across index.html, manifest.webmanifest, registerSW.js, and sw.js
+ * 7. Service worker precache integrity (supports minified & unminified Workbox formats, verifies
+ *    unique entries, core offline assets, on-disk existence, and update/navigation hooks)
+ * 8. Build metadata stamp (build-info.json)
+ * 9. Static secret-leak scan across generated HTML/JS/CSS/JSON/manifest outputs
  */
 
 import fs from 'fs';
 import path from 'path';
+import { pathToFileURL } from 'url';
 
-const DIST_DIR = path.resolve(import.meta.dirname, '..', 'dist');
-const EXPECTED_BASE = process.env.VITE_BASE_PATH ?? '/Akarai-V2/';
+const DEFAULT_DIST_DIR = path.resolve(import.meta.dirname, '..', 'dist');
+const DEFAULT_EXPECTED_BASE = process.env.VITE_BASE_PATH ?? '/Akarai-V2/';
 const MAX_DIST_BYTES = 50 * 1024 * 1024; // 50 MiB operational budget (Pages hard limit is 1 GiB)
 const MAX_DIST_FILES = 500;
 
-interface ValidationResult {
+export interface ValidationResult {
   name: string;
   passed: boolean;
   detail: string;
 }
 
-const results: ValidationResult[] = [];
-
-function check(name: string, passed: boolean, detail: string): void {
-  results.push({ name, passed, detail });
+export interface PrecacheEntry {
+  url: string;
+  revision: string | null;
 }
 
-function walkFiles(dir: string): { files: string[]; symlinks: string[] } {
+export interface PrecacheExtractionResult {
+  foundCall: boolean;
+  entries: PrecacheEntry[];
+}
+
+/**
+ * Extracts the array argument passed to `precacheAndRoute([...])` in a Workbox
+ * service worker, handling both minified production output (`url:"..."`) and
+ * unminified development output (`"url": "..."`) as well as single or double quotes.
+ */
+export function extractPrecacheEntries(swSource: string): PrecacheExtractionResult {
+  const callMatch = /\bprecacheAndRoute\s*\(\s*\[/.exec(swSource);
+  if (!callMatch) {
+    return { foundCall: false, entries: [] };
+  }
+
+  // Locate the matching closing bracket of the precache array while respecting JS strings
+  const arrayStart = callMatch.index + callMatch[0].length - 1;
+  let depth = 0;
+  let inQuote: '"' | "'" | '`' | null = null;
+  let escaped = false;
+  let arrayEnd = -1;
+
+  for (let i = arrayStart; i < swSource.length; i += 1) {
+    const ch = swSource[i];
+    if (inQuote) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === inQuote) {
+        inQuote = null;
+      }
+      continue;
+    }
+
+    if (ch === '"' || ch === "'" || ch === '`') {
+      inQuote = ch;
+    } else if (ch === '[') {
+      depth += 1;
+    } else if (ch === ']') {
+      depth -= 1;
+      if (depth === 0) {
+        arrayEnd = i;
+        break;
+      }
+    }
+  }
+
+  if (arrayEnd === -1) {
+    return { foundCall: true, entries: [] };
+  }
+
+  const arrayBody = swSource.slice(arrayStart + 1, arrayEnd);
+  const entries: PrecacheEntry[] = [];
+
+  // Match each object literal inside precacheAndRoute([...])
+  const objRegex = /\{([^{}]*)\}/g;
+  let objMatch: RegExpExecArray | null;
+  while ((objMatch = objRegex.exec(arrayBody)) !== null) {
+    const fields = objMatch[1];
+    // Supports unquoted, double-quoted, or single-quoted `url` key and single/double-quoted string value
+    const urlMatch = /(?:["']url["']|\burl)\s*:\s*(["'])([^"']+)\1/.exec(fields);
+    if (!urlMatch) continue;
+
+    const revMatch = /(?:["']revision["']|\brevision)\s*:\s*(?:(["'])([^"']*)\1|(null))/.exec(fields);
+    const revision = revMatch && revMatch[2] !== undefined ? revMatch[2] : null;
+    entries.push({ url: urlMatch[2], revision });
+  }
+
+  // Also support bare string entries if Workbox ever emits plain URL strings in the array
+  if (entries.length === 0) {
+    const bareStrRegex = /(["'])([^"']+)\1/g;
+    let strMatch: RegExpExecArray | null;
+    while ((strMatch = bareStrRegex.exec(arrayBody)) !== null) {
+      entries.push({ url: strMatch[2], revision: null });
+    }
+  }
+
+  return { foundCall: true, entries };
+}
+
+function walkFiles(distDir: string): { files: string[]; symlinks: string[] } {
   const files: string[] = [];
   const symlinks: string[] = [];
 
@@ -38,7 +124,7 @@ function walkFiles(dir: string): { files: string[]; symlinks: string[] } {
     for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
       const full = path.join(current, entry.name);
       if (entry.isSymbolicLink()) {
-        symlinks.push(path.relative(DIST_DIR, full));
+        symlinks.push(path.relative(distDir, full));
       } else if (entry.isDirectory()) {
         visit(full);
       } else if (entry.isFile()) {
@@ -47,14 +133,27 @@ function walkFiles(dir: string): { files: string[]; symlinks: string[] } {
     }
   }
 
-  visit(dir);
+  visit(distDir);
   return { files, symlinks };
 }
 
-function main(): void {
-  if (!fs.existsSync(DIST_DIR)) {
-    console.error(`[FAIL] dist/ directory does not exist at ${DIST_DIR}. Run "npm run build" first.`);
-    process.exit(1);
+export interface ValidateDistOptions {
+  distDir?: string;
+  expectedBase?: string;
+}
+
+export function validateDist(options: ValidateDistOptions = {}): ValidationResult[] {
+  const distDir = options.distDir ?? DEFAULT_DIST_DIR;
+  const expectedBase = options.expectedBase ?? DEFAULT_EXPECTED_BASE;
+  const results: ValidationResult[] = [];
+
+  const check = (name: string, passed: boolean, detail: string): void => {
+    results.push({ name, passed, detail });
+  };
+
+  if (!fs.existsSync(distDir)) {
+    check('Required production & PWA files', false, `dist/ directory does not exist at ${distDir}`);
+    return results;
   }
 
   // 1. Required files
@@ -70,7 +169,7 @@ function main(): void {
     'akarai-icon-512.png',
     'akarai-symbol.png',
   ];
-  const missing = requiredFiles.filter((rel) => !fs.existsSync(path.join(DIST_DIR, rel)));
+  const missing = requiredFiles.filter((rel) => !fs.existsSync(path.join(distDir, rel)));
   check(
     'Required production & PWA files',
     missing.length === 0,
@@ -78,7 +177,7 @@ function main(): void {
   );
 
   // 2. Walk dist/ for symlinks, size, file count, and pruned reference uploads
-  const { files, symlinks } = walkFiles(DIST_DIR);
+  const { files, symlinks } = walkFiles(distDir);
   const totalBytes = files.reduce((sum, f) => sum + fs.statSync(f).size, 0);
   const totalMb = (totalBytes / (1024 * 1024)).toFixed(2);
 
@@ -88,7 +187,7 @@ function main(): void {
     symlinks.length === 0 ? '0 symlinks found' : `Unexpected symlinks: ${symlinks.join(', ')}`
   );
 
-  const hasAistudioLeak = fs.existsSync(path.join(DIST_DIR, 'assets', 'aistudio'));
+  const hasAistudioLeak = fs.existsSync(path.join(distDir, 'assets', 'aistudio'));
   check(
     'Reference uploads pruned (assets/aistudio)',
     !hasAistudioLeak,
@@ -101,21 +200,30 @@ function main(): void {
     `${totalMb} MiB across ${files.length} files (budget: <=50 MiB, <=${MAX_DIST_FILES} files)`
   );
 
-  // 3. Base path verification
-  const indexHtml = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8');
-  const manifestRaw = fs.readFileSync(path.join(DIST_DIR, 'manifest.webmanifest'), 'utf8');
-  const swJs = fs.readFileSync(path.join(DIST_DIR, 'sw.js'), 'utf8');
+  // 3. Base path & PWA manifest verification
+  const safeRead = (rel: string): string => {
+    const target = path.join(distDir, rel);
+    return fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
+  };
+
+  const indexHtml = safeRead('index.html');
+  const manifestRaw = safeRead('manifest.webmanifest');
+  const swJs = safeRead('sw.js');
+  const registerSwJs = safeRead('registerSW.js');
 
   let manifest: Record<string, unknown> = {};
   let manifestValid = false;
   try {
     manifest = JSON.parse(manifestRaw) as Record<string, unknown>;
+    const icons = Array.isArray(manifest.icons) ? (manifest.icons as { src?: string }[]) : [];
+    const allIconsUseBase =
+      icons.length >= 4 &&
+      icons.every((ic) => typeof ic.src === 'string' && ic.src.startsWith(expectedBase));
     manifestValid =
-      manifest.start_url === EXPECTED_BASE &&
-      manifest.scope === EXPECTED_BASE &&
-      manifest.id === EXPECTED_BASE &&
-      Array.isArray(manifest.icons) &&
-      manifest.icons.length >= 4;
+      manifest.start_url === expectedBase &&
+      manifest.scope === expectedBase &&
+      manifest.id === expectedBase &&
+      allIconsUseBase;
   } catch {
     manifestValid = false;
   }
@@ -123,47 +231,93 @@ function main(): void {
     'PWA manifest base path & icons',
     manifestValid,
     manifestValid
-      ? `start_url/scope/id = ${EXPECTED_BASE}, ${(manifest.icons as unknown[]).length} icons`
-      : `Unexpected manifest config (expected base ${EXPECTED_BASE})`
+      ? `start_url/scope/id = ${expectedBase}, ${(manifest.icons as unknown[]).length} icons`
+      : `Unexpected manifest config (expected base ${expectedBase})`
   );
 
   const indexUsesBase =
-    indexHtml.includes(`href="${EXPECTED_BASE}manifest.webmanifest"`) &&
-    indexHtml.includes(`src="${EXPECTED_BASE}registerSW.js"`) &&
-    indexHtml.includes(`src="${EXPECTED_BASE}assets/`);
+    indexHtml.includes(`href="${expectedBase}manifest.webmanifest"`) &&
+    indexHtml.includes(`src="${expectedBase}registerSW.js"`) &&
+    indexHtml.includes(`src="${expectedBase}assets/`);
+  const registerSwUsesBase =
+    registerSwJs.includes(`${expectedBase}sw.js`) &&
+    registerSwJs.includes(expectedBase);
+  const swNavUsesBase =
+    swJs.includes(`createHandlerBoundToURL("${expectedBase}index.html")`) ||
+    swJs.includes(`createHandlerBoundToURL('${expectedBase}index.html')`);
   const legacyPathFound =
     indexHtml.includes('/Akeray-LandLordOS/') ||
     manifestRaw.includes('/Akeray-LandLordOS/') ||
-    swJs.includes('/Akeray-LandLordOS/');
+    swJs.includes('/Akeray-LandLordOS/') ||
+    registerSwJs.includes('/Akeray-LandLordOS/');
 
   check(
     'Base path consistency (no legacy path leak)',
-    indexUsesBase && !legacyPathFound,
-    indexUsesBase && !legacyPathFound
-      ? `All entry references aligned to ${EXPECTED_BASE}`
-      : `indexUsesBase=${indexUsesBase}, legacyPathFound=${legacyPathFound}`
+    indexUsesBase && registerSwUsesBase && swNavUsesBase && !legacyPathFound,
+    indexUsesBase && registerSwUsesBase && swNavUsesBase && !legacyPathFound
+      ? `All entry, SW registration, and navigation fallback references aligned to ${expectedBase}`
+      : `indexUsesBase=${indexUsesBase}, registerSwUsesBase=${registerSwUsesBase}, swNavUsesBase=${swNavUsesBase}, legacyPathFound=${legacyPathFound}`
   );
 
-  // 4. Service worker precache uniqueness
-  const precacheUrls = [...swJs.matchAll(/"url"\s*:\s*"([^"]+)"/g)].map((m) => m[1]);
+  // 4. Service worker precache integrity (minified & unminified compatible)
+  const { foundCall, entries } = extractPrecacheEntries(swJs);
   const counts = new Map<string, number>();
-  for (const url of precacheUrls) {
-    counts.set(url, (counts.get(url) ?? 0) + 1);
+  for (const entry of entries) {
+    counts.set(entry.url, (counts.get(entry.url) ?? 0) + 1);
   }
   const duplicates = [...counts.entries()].filter(([, c]) => c > 1).map(([u]) => u);
+
+  // Verify every precached URL resolves to a real file in dist/
+  const missingPrecachedFiles = [...counts.keys()].filter((relUrl) => {
+    const normalized = relUrl.startsWith(expectedBase)
+      ? relUrl.slice(expectedBase.length)
+      : relUrl.replace(/^\/+/, '');
+    return !fs.existsSync(path.join(distDir, normalized));
+  });
+
+  // Verify essential offline shell assets & automatic update hooks exist
+  const hasCoreEntries =
+    counts.has('index.html') &&
+    counts.has('manifest.webmanifest') &&
+    counts.has('registerSW.js') &&
+    [...counts.keys()].some((u) => /^assets\/.+\.js$/.test(u)) &&
+    [...counts.keys()].some((u) => /^assets\/.+\.css$/.test(u));
+  const hasUpdateHooks =
+    swJs.includes('skipWaiting()') &&
+    swJs.includes('clientsClaim()') &&
+    swJs.includes('cleanupOutdatedCaches()');
+
+  const swValid =
+    foundCall &&
+    entries.length > 0 &&
+    duplicates.length === 0 &&
+    missingPrecachedFiles.length === 0 &&
+    hasCoreEntries &&
+    hasUpdateHooks;
+
+  const swIssues: string[] = [];
+  if (!foundCall) swIssues.push('precacheAndRoute() call not found');
+  if (foundCall && entries.length === 0) swIssues.push('0 precache entries');
+  if (duplicates.length > 0) swIssues.push(`duplicates(${duplicates.length}): ${duplicates.slice(0, 5).join(', ')}`);
+  if (missingPrecachedFiles.length > 0) {
+    swIssues.push(`missing on disk(${missingPrecachedFiles.length}): ${missingPrecachedFiles.slice(0, 5).join(', ')}`);
+  }
+  if (entries.length > 0 && !hasCoreEntries) swIssues.push('missing core app-shell entries (index.html/manifest/js/css)');
+  if (!hasUpdateHooks) swIssues.push('missing skipWaiting/clientsClaim/cleanupOutdatedCaches');
+
   check(
     'Service worker precache integrity',
-    precacheUrls.length > 0 && duplicates.length === 0,
-    duplicates.length === 0
-      ? `${precacheUrls.length} unique precache entries`
-      : `Duplicate precache entries (${duplicates.length}): ${duplicates.slice(0, 5).join(', ')}`
+    swValid,
+    swValid
+      ? `${entries.length} unique precache entries verified on disk (auto-update & cache cleanup active)`
+      : swIssues.join('; ')
   );
 
   // 5. Build metadata verification
   let buildInfoValid = false;
   let buildInfoDetail = 'Invalid build-info.json';
   try {
-    const info = JSON.parse(fs.readFileSync(path.join(DIST_DIR, 'build-info.json'), 'utf8')) as {
+    const info = JSON.parse(safeRead('build-info.json')) as {
       app?: string;
       commitSha?: string;
       basePath?: string;
@@ -173,7 +327,7 @@ function main(): void {
       info.app === 'Akarai' &&
       typeof info.commitSha === 'string' &&
       info.commitSha.length > 0 &&
-      info.basePath === EXPECTED_BASE &&
+      info.basePath === expectedBase &&
       typeof info.builtAt === 'string';
     buildInfoDetail = `commitSha=${info.commitSha}, basePath=${info.basePath}`;
   } catch {
@@ -194,7 +348,7 @@ function main(): void {
     const content = fs.readFileSync(filePath, 'utf8');
     for (const pat of secretPatterns) {
       if (pat.regex.test(content)) {
-        secretHits.push(`${pat.label} in ${path.relative(DIST_DIR, filePath)}`);
+        secretHits.push(`${pat.label} in ${path.relative(distDir, filePath)}`);
       }
     }
   }
@@ -204,7 +358,11 @@ function main(): void {
     secretHits.length === 0 ? 'No secret patterns detected' : `Found: ${secretHits.join('; ')}`
   );
 
-  // Report summary
+  return results;
+}
+
+function runCli(): void {
+  const results = validateDist();
   let failed = 0;
   for (const r of results) {
     const tag = r.passed ? '[PASS]' : '[FAIL]';
@@ -218,4 +376,10 @@ function main(): void {
   }
 }
 
-main();
+const isEntrypoint =
+  typeof process.argv[1] === 'string' &&
+  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+
+if (isEntrypoint) {
+  runCli();
+}

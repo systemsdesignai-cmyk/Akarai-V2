@@ -37,11 +37,12 @@ jobs:
       - name: Install dependencies using repository lockfile
         run: |
           if [ -f bun.lock ]; then
-            bun install --frozen-lockfile || bun install
+            bun install --frozen-lockfile
           elif [ -f package-lock.json ]; then
             npm ci
           else
-            npm install --legacy-peer-deps
+            echo "::error::Missing lockfile (bun.lock or package-lock.json). Commit a valid lockfile before deploying."
+            exit 1
           fi
 
       - name: TypeScript type check
@@ -50,8 +51,12 @@ jobs:
       - name: Automated regression & data-safety tests
         run: npm test
 
+      - name: Deployment & PWA validation regression tests
+        run: npm run test:deploy
+
       - name: Build production bundle
         env:
+          NODE_ENV: production
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_REF_NAME: ${{ github.ref_name }}
         run: npm run build

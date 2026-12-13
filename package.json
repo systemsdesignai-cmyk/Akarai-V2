@@ -10,9 +10,10 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test": "tsx scripts/verify-prototype.ts",
+    "test:deploy": "tsx scripts/test-deploy-validation.ts",
     "verify:deploy": "tsx scripts/validate-dist.ts",
     "verify:live": "tsx scripts/verify-live-deploy.ts",
-    "predeploy": "npm run lint && npm test && npm run build && npm run verify:deploy"
+    "predeploy": "npm run lint && npm test && npm run test:deploy && NODE_ENV=production npm run build && npm run verify:deploy"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
