@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
+  AlertTriangle,
   ChevronRight,
   Copy,
   Download,
   ExternalLink,
   FileText,
   Folder,
+  Globe,
   Image as ImageIcon,
   MessageSquare,
   Plus,
+  RotateCcw,
   Send,
   Trash2,
   Wrench,
@@ -59,6 +62,15 @@ import {
   DSStatusBadge,
   useLanguagePreference,
 } from '../components/DesignSystem';
+import {
+  formatTenantLanguageBadge,
+  resolveTenantCommunicationLanguage,
+} from '../i18n/tenantLanguages';
+import {
+  renderTenantCommunication,
+  TENANT_COMM_TEMPLATE_OPTIONS,
+  type TenantCommTemplateType,
+} from '../i18n/tenantTemplates';
 
 export const CommunicationCenterScreen: React.FC<{
   tenants: TenantProfile[];
@@ -83,7 +95,7 @@ export const CommunicationCenterScreen: React.FC<{
   messageLogs,
   onNotify,
 }) => {
-  const { currentLanguage, t } = useLanguagePreference();
+  const { t } = useLanguagePreference();
   const [searchParams] = useSearchParams();
   const initialTenantId = searchParams.get('tenantId') || tenants[0]?.id || '';
   const tabParam = searchParams.get('tab');
@@ -101,50 +113,78 @@ export const CommunicationCenterScreen: React.FC<{
     }
   }, [tabParam]);
 
-  const initialTemplateParam = searchParams.get('template') as MessageLog['templateType'] | null;
-  const [templateType, setTemplateType] = useState<MessageLog['templateType']>(
+  const initialTemplateParam = searchParams.get('template') as TenantCommTemplateType | null;
+  const [templateType, setTemplateType] = useState<TenantCommTemplateType>(
     initialTemplateParam || 'rent_reminder'
   );
   const [channel, setChannel] = useState<CommunicationChannel>('whatsapp');
-  const [customSubject, setCustomSubject] = useState(
-    () => `${formatMonthPeriodLabel(currentPeriodKey())} Rent & Balance Reminder`
-  );
-  const [customBody, setCustomBody] = useState('');
+  const [customSubjectOverride, setCustomSubjectOverride] = useState<string | null>(null);
+  const [customBodyOverride, setCustomBodyOverride] = useState<string | null>(null);
+  const [showEnglishTranslation, setShowEnglishTranslation] = useState(false);
 
   useEffect(() => {
     const tid = searchParams.get('tenantId');
     if (tid) {
       setSelectedTenantId(tid);
-      setCustomBody('');
+      setCustomSubjectOverride(null);
+      setCustomBodyOverride(null);
     }
-    const tpl = searchParams.get('template') as MessageLog['templateType'] | null;
+    const tpl = searchParams.get('template') as TenantCommTemplateType | null;
     if (tpl) {
       setTemplateType(tpl);
-      setCustomBody('');
+      setCustomSubjectOverride(null);
+      setCustomBodyOverride(null);
     }
   }, [searchParams]);
 
   const selectedTenant = tenants.find((x) => x.id === selectedTenantId) || tenants[0];
-  const tenancy = tenancies.find((l) => l.primaryTenantId === selectedTenant?.id);
+  const tenancy =
+    tenancies.find(
+      (l) => l.primaryTenantId === selectedTenant?.id && l.status !== 'ended' && l.status !== 'terminated'
+    ) || tenancies.find((l) => l.primaryTenantId === selectedTenant?.id);
   const unit = units.find((u) => u.id === tenancy?.unitId);
+  const property = properties.find((p) => p.id === (tenancy?.propertyId || unit?.propertyId));
   const summary = tenancy
     ? computeTenancyLedgerSummary(tenancy.id, charges, payments, adjustments, deposits)
     : undefined;
 
-  const generatedTemplateText =
-    customBody ||
-    (templateType === 'rent_reminder' || templateType === 'arrears_follow_up'
-      ? `Sawubona / Hello ${selectedTenant?.fullName || 'Tenant'}, reminder from Akarai regarding unit ${unit?.unitNumber || ''}. Your current balance is ${formatZAR(summary?.netBalanceDueCents || 0)}. Please use reference ${tenancy?.tenancyReference || ''} for EFT/ATM deposit or arrange cash receipt in person.`
-      : templateType === 'payment_acknowledgement'
-        ? `Thank you ${selectedTenant?.fullName || 'Tenant'}, we have recorded your recent payment for unit ${unit?.unitNumber || ''}. Remaining balance: ${formatZAR(summary?.netBalanceDueCents || 0)}.`
-        : templateType === 'in_person_record'
-          ? `Spoke in person with ${selectedTenant?.fullName || 'Tenant'} at unit ${unit?.unitNumber || ''} regarding tenancy ${tenancy?.tenancyReference || ''}.`
-          : `Notice for ${selectedTenant?.fullName || 'Tenant'} (${unit?.unitNumber || ''}): Please contact management regarding your tenancy.`);
+  const tenantLangCode = resolveTenantCommunicationLanguage(selectedTenant);
+  const tenantLangBadge = formatTenantLanguageBadge(
+    tenantLangCode,
+    selectedTenant?.communicationLanguageCustom
+  );
+
+  const dueDay = tenancy?.dueDayOfMonth || 1;
+  const dueDateIso = `${currentPeriodKey()}-${String(dueDay).padStart(2, '0')}`;
+  const amountForTemplateCents =
+    summary && summary.netBalanceDueCents > 0
+      ? summary.netBalanceDueCents
+      : tenancy?.rentAmountCents || 0;
+
+  const renderedComm = renderTenantCommunication(templateType, tenantLangCode, {
+    tenantName: selectedTenant?.fullName || 'Tenant',
+    unitNumber: unit?.unitNumber || 'your unit',
+    propertyName: property?.name || 'the property',
+    landlordName: 'Akarai Management',
+    amountFormatted: formatZAR(amountForTemplateCents),
+    balanceFormatted: formatZAR(Math.max(0, summary?.netBalanceDueCents || 0)),
+    dueDateFormatted: formatSADate(dueDateIso),
+    reference: tenancy?.tenancyReference || selectedTenant?.tenantCode || 'N/A',
+    periodLabel: formatMonthPeriodLabel(currentPeriodKey()),
+    leaseEndDateFormatted: tenancy?.endDate
+      ? formatSADate(tenancy.endDate)
+      : 'Upcoming Renewal Date',
+    depositFormatted: formatZAR(summary?.depositHeldLiabilityCents || 0),
+  });
+
+  const activeSubject = customSubjectOverride ?? renderedComm.localizedSubject;
+  const activeBody = customBodyOverride ?? renderedComm.localizedBody;
+  const isEdited = customSubjectOverride !== null || customBodyOverride !== null;
 
   const whatsappDeepLink =
     buildWhatsAppUrl(
       selectedTenant?.primaryPhone || selectedTenant?.alternativePhone,
-      generatedTemplateText
+      activeBody
     ) || undefined;
 
   const handleLogMessage = async (status: MessageLog['deliveryStatus'], note: string) => {
@@ -155,20 +195,21 @@ export const CommunicationCenterScreen: React.FC<{
       propertyId: tenancy?.propertyId || properties[0]?.id,
       channel,
       templateType,
-      subject: customSubject,
-      body: generatedTemplateText,
+      languageCode: tenantLangCode,
+      subject: activeSubject,
+      body: activeBody,
       recipientContact:
         selectedTenant.primaryPhone || selectedTenant.alternativePhone || 'In-Person / Printed Slip',
       deliveryStatus: status,
-      statusEvidenceNote: note,
+      statusEvidenceNote: `${note} [${tenantLangBadge}]`,
     });
-    onNotify(`${status}`);
+    onNotify(`${status} (${tenantLangBadge})`);
   };
 
   const handleCopyMessage = async () => {
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(generatedTemplateText);
+        await navigator.clipboard.writeText(activeBody);
         onNotify('Message copied to clipboard');
       } else {
         onNotify('Select and copy the message text above');
@@ -224,17 +265,73 @@ export const CommunicationCenterScreen: React.FC<{
                 value={selectedTenant?.id || ''}
                 onChange={(e) => {
                   setSelectedTenantId(e.target.value);
-                  setCustomBody('');
+                  setCustomSubjectOverride(null);
+                  setCustomBodyOverride(null);
+                  setShowEnglishTranslation(false);
                 }}
                 className="w-full min-h-[44px] px-3.5 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium focus:outline-none focus:border-[#0145F2]"
               >
-                {tenants.map((tenant) => (
-                  <option key={tenant.id} value={tenant.id}>
-                    {tenant.fullName} ({tenant.hasSmartphone ? tenant.preferredChannel : t.commsMaintDocs.inPersonOnly})
-                  </option>
-                ))}
+                {tenants.map((tenant) => {
+                  const langLabel = formatTenantLanguageBadge(
+                    resolveTenantCommunicationLanguage(tenant),
+                    tenant.communicationLanguageCustom
+                  );
+                  return (
+                    <option key={tenant.id} value={tenant.id}>
+                      {tenant.fullName} · {langLabel} ({tenant.hasSmartphone ? tenant.preferredChannel : t.commsMaintDocs.inPersonOnly})
+                    </option>
+                  );
+                })}
               </select>
             </div>
+
+            {/* Automatic Tenant Preferred Language Status Bar */}
+            {selectedTenant && (
+              <div className="rounded-[14px] bg-[#F8FAFC] dark:bg-[#11161F] border border-[#E2E8F0] dark:border-[#2B333F] p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5 text-[12px] font-bold text-[#0145F2] dark:text-[#68A2FF]">
+                    <Globe className="w-3.5 h-3.5 shrink-0" />
+                    <span>Tenant Language: {tenantLangBadge}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {tenantLangCode !== 'en' && !renderedComm.usesEnglishFallback && (
+                      <button
+                        type="button"
+                        onClick={() => setShowEnglishTranslation((prev) => !prev)}
+                        className="text-[11.5px] font-semibold text-[#111318] dark:text-[#E5E7EB] underline underline-offset-2"
+                      >
+                        {showEnglishTranslation ? 'Hide English' : 'View English translation'}
+                      </button>
+                    )}
+                    <Link
+                      to={`/tenants/${selectedTenant.id}`}
+                      className="text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] hover:text-[#0145F2]"
+                    >
+                      Change
+                    </Link>
+                  </div>
+                </div>
+
+                {renderedComm.verificationNotice && (
+                  <div className="p-2 rounded-[10px] bg-[#FFFBEB] dark:bg-[#78350F]/20 border border-[#FDE68A] dark:border-[#92400E]/50 flex items-start gap-1.5 text-[11px] text-[#92400E] dark:text-[#FDE68A] leading-relaxed">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#D97706] dark:text-[#FBBF24]" />
+                    <span>{renderedComm.verificationNotice}</span>
+                  </div>
+                )}
+
+                {showEnglishTranslation && tenantLangCode !== 'en' && !renderedComm.usesEnglishFallback && (
+                  <div className="p-2.5 rounded-[10px] bg-[#FFFFFF] dark:bg-[#1C1F26] border border-[#E6ECF3] dark:border-[#262B31] text-[12px] text-[#475569] dark:text-[#CBD5E1] space-y-1">
+                    <div className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#64748B]">
+                      English Translation Reference
+                    </div>
+                    <div className="font-semibold text-[#111318] dark:text-white">
+                      {renderedComm.englishSubject}
+                    </div>
+                    <p className="leading-relaxed whitespace-pre-line">{renderedComm.englishBody}</p>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
@@ -248,7 +345,7 @@ export const CommunicationCenterScreen: React.FC<{
                 >
                   <option value="whatsapp">{t.quickActions.fields.channelWhatsapp}</option>
                   <option value="in_person">{t.quickActions.fields.channelInPerson}</option>
-                  <option value="printed_notice">{t.quickActions.fields.channelInPerson}</option>
+                  <option value="printed_notice">Printed Notice</option>
                   <option value="sms">{t.quickActions.fields.channelSms}</option>
                 </select>
               </div>
@@ -259,40 +356,58 @@ export const CommunicationCenterScreen: React.FC<{
                 <select
                   value={templateType}
                   onChange={(e) => {
-                    setTemplateType(e.target.value as MessageLog['templateType']);
-                    setCustomBody('');
+                    setTemplateType(e.target.value as TenantCommTemplateType);
+                    setCustomSubjectOverride(null);
+                    setCustomBodyOverride(null);
                   }}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium focus:outline-none focus:border-[#0145F2]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium focus:outline-none focus:border-[#0145F2]"
                 >
-                  <option value="rent_reminder">{t.commsMaintDocs.templateRentReminder}</option>
-                  <option value="payment_acknowledgement">{t.commsMaintDocs.templatePaymentAck}</option>
-                  <option value="in_person_record">{t.commsMaintDocs.templateInPerson}</option>
-                  <option value="maintenance_update">{t.commsMaintDocs.templateMaintUpdate}</option>
-                  <option value="renewal_notice">{t.commsMaintDocs.templateRenewal}</option>
+                  {TENANT_COMM_TEMPLATE_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
 
             <div>
-              <label className="block text-[12px] font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1">
-                {t.commsMaintDocs.subjectTitleLabel}
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block text-[12px] font-semibold text-[#626A78] dark:text-[#98A1B2]">
+                  {t.commsMaintDocs.subjectTitleLabel}
+                </label>
+                {isEdited && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomSubjectOverride(null);
+                      setCustomBodyOverride(null);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0145F2] dark:text-[#68A2FF] hover:underline"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Reset to template</span>
+                  </button>
+                )}
+              </div>
               <input
                 type="text"
-                value={customSubject}
-                onChange={(e) => setCustomSubject(e.target.value)}
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium focus:outline-none focus:border-[#0145F2]"
+                dir={renderedComm.dir}
+                value={activeSubject}
+                onChange={(e) => setCustomSubjectOverride(e.target.value)}
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium focus:outline-none focus:border-[#0145F2]"
               />
             </div>
 
             <div>
               <label className="block text-[12px] font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1">
-                {t.commsMaintDocs.editableMessageLabel}
+                {t.commsMaintDocs.editableMessageLabel} ({tenantLangBadge})
               </label>
               <textarea
                 rows={4}
-                value={generatedTemplateText}
-                onChange={(e) => setCustomBody(e.target.value)}
+                dir={renderedComm.dir}
+                value={activeBody}
+                onChange={(e) => setCustomBodyOverride(e.target.value)}
                 className="w-full p-3.5 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] leading-relaxed focus:outline-none focus:border-[#0145F2]"
               />
             </div>
@@ -318,7 +433,7 @@ export const CommunicationCenterScreen: React.FC<{
                   className="w-full min-h-[46px] px-5 py-2.5 rounded-full bg-[#0145F2] hover:bg-[#0039CC] text-[#FFFFFF] text-[14px] font-semibold flex items-center justify-center gap-2 transition-colors"
                 >
                   <ExternalLink className="w-4 h-4" />
-                  {t.commsMaintDocs.openWhatsappBtn}
+                  <span>{t.commsMaintDocs.openWhatsappBtn}</span>
                 </a>
               )}
 
@@ -375,15 +490,23 @@ export const CommunicationCenterScreen: React.FC<{
         <div className="space-y-2.5">
           {messageLogs.map((m) => {
             const tenant = tenants.find((x) => x.id === m.tenantId);
+            const msgLangLabel = m.languageCode
+              ? formatTenantLanguageBadge(m.languageCode, tenant?.communicationLanguageCustom)
+              : undefined;
+            const msgDir = m.languageCode === 'ar' ? 'rtl' : 'ltr';
             return (
               <DSCard key={m.id} className="p-4 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-[14.5px] font-bold text-[#111318] dark:text-[#FFFFFF]">
+                    <div
+                      dir={msgDir}
+                      className="text-[14.5px] font-bold text-[#111318] dark:text-[#FFFFFF]"
+                    >
                       {m.subject}
                     </div>
                     <div className="text-[12px] text-[#626A78] dark:text-[#98A1B2]">
                       {tenant?.fullName || 'Tenant'} · {m.channel.replace('_', ' ')}
+                      {msgLangLabel ? ` · ${msgLangLabel}` : ''}
                     </div>
                   </div>
                   <DSStatusBadge
@@ -395,7 +518,10 @@ export const CommunicationCenterScreen: React.FC<{
                     label={m.deliveryStatus}
                   />
                 </div>
-                <p className="text-[13px] text-[#111318] dark:text-[#E4E7EC] leading-relaxed">
+                <p
+                  dir={msgDir}
+                  className="text-[13px] text-[#111318] dark:text-[#E4E7EC] leading-relaxed whitespace-pre-line"
+                >
                   {m.body}
                 </p>
                 <div className="text-[11px] text-[#626A78] dark:text-[#8E96A4] pt-0.5">

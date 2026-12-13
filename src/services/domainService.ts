@@ -30,6 +30,13 @@ import type {
   UnitStatus,
   UnitType,
 } from '../types/domain';
+import {
+  DEFAULT_TENANT_LANGUAGE_CODE,
+  formatTenantLanguageBadge,
+  resolveTenantCommunicationLanguage,
+  type TenantCommunicationLanguageCode,
+} from '../i18n/tenantLanguages';
+import type { TenantCommTemplateType } from '../i18n/tenantTemplates';
 import { generateUUID, todayIso } from '../utils/format';
 
 export const MAX_SINGLE_TRANSACTION_CENTS = 1_000_000_000; // R10,000,000.00 safety ceiling
@@ -559,6 +566,8 @@ export async function createTenantRecord(input: {
   emergencyContactPhone?: string;
   emergencyContactRelation?: string;
   preferredChannel: CommunicationChannel;
+  communicationLanguage?: TenantCommunicationLanguageCode;
+  communicationLanguageCustom?: string;
   occupantsCount: number;
   portalAccessEnabled: boolean;
   notes?: string;
@@ -594,6 +603,15 @@ export async function createTenantRecord(input: {
       const activeUser = await db.users.get(settings?.activeUserId || OWNER_USER_ID);
       const actorName = activeUser?.fullName || 'Local Operator';
 
+      const resolvedCommLanguage = resolveTenantCommunicationLanguage({
+        communicationLanguage: input.communicationLanguage ?? DEFAULT_TENANT_LANGUAGE_CODE,
+      });
+      const customCommLanguage =
+        resolvedCommLanguage === 'other'
+          ? input.communicationLanguageCustom?.trim() || undefined
+          : undefined;
+      const languageDisplay = formatTenantLanguageBadge(resolvedCommLanguage, customCommLanguage);
+
       await db.people.add({
         id: personId,
         organizationId: ORG_ID,
@@ -609,7 +627,7 @@ export async function createTenantRecord(input: {
         hasSmartphone: input.hasSmartphone,
         hasBankAccount: input.hasBankAccount,
         hasInternetAccess: input.hasInternetAccess,
-        preferredLanguage: 'English',
+        preferredLanguage: languageDisplay,
       });
 
       const profile = {
@@ -636,6 +654,8 @@ export async function createTenantRecord(input: {
         emergencyContactRelation: input.emergencyContactRelation?.trim() || undefined,
         portalAccessEnabled: input.portalAccessEnabled,
         preferredChannel: input.preferredChannel,
+        communicationLanguage: resolvedCommLanguage,
+        communicationLanguageCustom: customCommLanguage,
         occupantsCount: Math.max(1, Math.round(input.occupantsCount || 1)),
         notes: input.notes?.trim() || undefined,
       };
@@ -702,6 +722,8 @@ export async function updateTenantRecord(
     alternativeContactName?: string;
     email?: string;
     preferredChannel?: CommunicationChannel;
+    communicationLanguage?: TenantCommunicationLanguageCode;
+    communicationLanguageCustom?: string;
     occupantsCount?: number;
     notes?: string;
   }
@@ -715,6 +737,17 @@ export async function updateTenantRecord(
       if (!existing) throw new Error('Tenant not found.');
       const nextName = updates.fullName !== undefined ? updates.fullName.trim() : existing.fullName;
       if (!nextName) throw new Error('Tenant full name is required.');
+
+      const nextCommLang =
+        updates.communicationLanguage !== undefined
+          ? resolveTenantCommunicationLanguage({ communicationLanguage: updates.communicationLanguage })
+          : existing.communicationLanguage;
+      const nextCommLangCustom =
+        updates.communicationLanguage !== undefined || updates.communicationLanguageCustom !== undefined
+          ? nextCommLang === 'other'
+            ? (updates.communicationLanguageCustom ?? existing.communicationLanguageCustom)?.trim() || undefined
+            : undefined
+          : existing.communicationLanguageCustom;
 
       const updated = {
         ...existing,
@@ -737,6 +770,8 @@ export async function updateTenantRecord(
             : existing.alternativeContactName,
         email: updates.email !== undefined ? updates.email.trim() || undefined : existing.email,
         preferredChannel: updates.preferredChannel ?? existing.preferredChannel,
+        communicationLanguage: nextCommLang,
+        communicationLanguageCustom: nextCommLangCustom,
         occupantsCount:
           updates.occupantsCount !== undefined
             ? Math.max(1, Math.round(updates.occupantsCount))
@@ -757,6 +792,10 @@ export async function updateTenantRecord(
             alternativePhone: updated.alternativePhone,
             alternativeContactRelation: updated.alternativeContactName,
             email: updated.email,
+            preferredLanguage:
+              nextCommLang !== undefined
+                ? formatTenantLanguageBadge(nextCommLang, nextCommLangCustom)
+                : person.preferredLanguage,
             updatedAt: now,
             revision: person.revision + 1,
           });
@@ -793,6 +832,7 @@ export async function createTenancyRecord(input: {
   depositReceivedCents: number;
   recurringUtilityChargeCents: number;
   recurringUtilityLabel?: string;
+  openingBalanceCents?: number;
   noticePeriodDays: number;
   specialTerms?: string;
   generateFirstMonthCharge: boolean;
@@ -809,6 +849,10 @@ export async function createTenancyRecord(input: {
   const recurringUtilityChargeCents = assertValidNonNegativeCents(
     Math.round(input.recurringUtilityChargeCents || 0),
     'Recurring utility charge'
+  );
+  const openingBalanceCents = assertValidNonNegativeCents(
+    Math.round(input.openingBalanceCents || 0),
+    'Outstanding balance'
   );
 
   const now = new Date().toISOString();
@@ -965,6 +1009,31 @@ export async function createTenancyRecord(input: {
                 ? 'partially_held'
                 : 'pending',
         });
+      }
+
+      if (openingBalanceCents > 0) {
+        const openingCharge: Charge = {
+          id: `chg-${generateUUID().slice(0, 8)}`,
+          organizationId: ORG_ID,
+          createdAt: now,
+          updatedAt: now,
+          revision: 1,
+          tenancyId,
+          propertyId: unit.propertyId,
+          unitId: input.unitId,
+          tenantId: input.primaryTenantId,
+          periodKey: `${startDate.slice(0, 7)}-opening`,
+          chargeType: 'other',
+          description: 'Opening / Outstanding Balance Brought Forward',
+          amountCents: openingBalanceCents,
+          allocatedPaidCents: 0,
+          adjustedCents: 0,
+          dueDate: startDate,
+          effectiveDate: startDate,
+          status: 'due',
+          recordedByUserId: OWNER_USER_ID,
+        };
+        await db.charges.add(openingCharge);
       }
 
       if (input.generateFirstMonthCharge) {
@@ -1991,14 +2060,8 @@ export async function logCommunicationEntry(input: {
   tenancyId?: string;
   propertyId?: string;
   channel: CommunicationChannel;
-  templateType:
-    | 'rent_reminder'
-    | 'payment_acknowledgement'
-    | 'arrears_follow_up'
-    | 'maintenance_update'
-    | 'renewal_notice'
-    | 'in_person_record'
-    | 'general_message';
+  templateType: TenantCommTemplateType;
+  languageCode?: string;
   subject: string;
   body: string;
   recipientContact: string;
@@ -2020,6 +2083,7 @@ export async function logCommunicationEntry(input: {
     propertyId: input.propertyId,
     channel: input.channel,
     templateType: input.templateType,
+    languageCode: input.languageCode,
     subject: input.subject.trim(),
     body: input.body.trim(),
     recipientContact: input.recipientContact.trim(),

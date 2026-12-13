@@ -4,6 +4,8 @@
  * All financial values are stored strictly in integer ZAR cents (100 cents = R1.00).
  */
 
+import type { TenantCommunicationLanguageCode } from '../i18n/tenantLanguages';
+
 export type RoleType = 'owner' | 'manager' | 'tenant' | 'unauthenticated';
 
 export type PropertyCategory =
@@ -218,6 +220,8 @@ export interface TenantProfile extends BaseEntity {
   emergencyContactRelation?: string;
   portalAccessEnabled: boolean;
   preferredChannel: CommunicationChannel;
+  communicationLanguage?: TenantCommunicationLanguageCode;
+  communicationLanguageCustom?: string;
   occupantsCount: number;
   notes?: string;
 }
@@ -453,13 +457,17 @@ export interface MessageLog extends BaseEntity {
   propertyId?: string;
   channel: CommunicationChannel;
   templateType:
+    | 'welcome_message'
     | 'rent_reminder'
     | 'payment_acknowledgement'
     | 'arrears_follow_up'
+    | 'rental_statement'
     | 'maintenance_update'
     | 'renewal_notice'
+    | 'property_announcement'
     | 'in_person_record'
     | 'general_message';
+  languageCode?: string;
   subject: string;
   body: string;
   recipientContact: string;

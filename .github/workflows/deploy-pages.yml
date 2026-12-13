@@ -54,6 +54,9 @@ jobs:
       - name: Deployment & PWA validation regression tests
         run: npm run test:deploy
 
+      - name: Multilingual tenant onboarding & communication regression tests
+        run: npm run test:multilingual
+
       - name: Build production bundle
         env:
           NODE_ENV: production

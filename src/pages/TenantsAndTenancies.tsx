@@ -8,6 +8,8 @@ import {
   ChevronRight,
   CreditCard,
   Download,
+  Eye,
+  Globe,
   MessageCircle,
   Pencil,
   Plus,
@@ -44,6 +46,7 @@ import { downloadTenancyStatementPDF } from '../services/pdfService';
 import {
   addDaysIso,
   buildWhatsAppUrl,
+  currentPeriodKey,
   DOC_STATUS_LABELS,
   DOC_TYPE_LABELS,
   formatSADate,
@@ -52,6 +55,18 @@ import {
 } from '../utils/format';
 import type { QuickAddPrefill, QuickAddTab } from '../components/QuickAddModal';
 import { DSFAB, useLanguagePreference } from '../components/DesignSystem';
+import { TenantLanguageSelector } from '../components/TenantLanguageSelector';
+import {
+  formatTenantLanguageBadge,
+  getTenantLanguageDefinition,
+  resolveTenantCommunicationLanguage,
+  type TenantCommunicationLanguageCode,
+} from '../i18n/tenantLanguages';
+import {
+  renderTenantCommunication,
+  TENANT_COMM_TEMPLATE_OPTIONS,
+  type TenantCommTemplateType,
+} from '../i18n/tenantTemplates';
 import { db } from '../db/database';
 
 type TenantStatusFilter = 'all' | 'paid' | 'overdue' | 'renewal';
@@ -601,7 +616,11 @@ export const TenantDirectoryScreen: React.FC<{
                           {row.tenant.primaryPhone || t.tenants.noneAssisted}
                         </div>
                         <div className="text-[11.5px] text-[#626A78] dark:text-[#98A1B2]">
-                          {row.tenant.preferredChannel.replace(/_/g, ' ')}
+                          {row.tenant.preferredChannel.replace(/_/g, ' ')} ·{' '}
+                          {formatTenantLanguageBadge(
+                            resolveTenantCommunicationLanguage(row.tenant),
+                            row.tenant.communicationLanguageCustom
+                          )}
                         </div>
                       </td>
                       <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-[#111318] dark:text-[#FFFFFF]">
@@ -712,8 +731,19 @@ export const TenantProfileScreen: React.FC<{
   const [editAltContact, setEditAltContact] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [editChannel, setEditChannel] = useState<CommunicationChannel>('whatsapp');
+  const [editCommLang, setEditCommLang] = useState<TenantCommunicationLanguageCode>('en');
+  const [editCommLangCustom, setEditCommLangCustom] = useState('');
   const [editOccupants, setEditOccupants] = useState('1');
   const [editNotes, setEditNotes] = useState('');
+
+  // Inline Communication Language & Localized Preview state
+  const [langEditorOpen, setLangEditorOpen] = useState(false);
+  const [inlineCommLang, setInlineCommLang] = useState<TenantCommunicationLanguageCode>('en');
+  const [inlineCommLangCustom, setInlineCommLangCustom] = useState('');
+  const [langSaving, setLangSaving] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewTemplate, setPreviewTemplate] = useState<TenantCommTemplateType>('rent_reminder');
+  const [previewShowEnglish, setPreviewShowEnglish] = useState(false);
 
   if (!tenant) {
     return (
@@ -747,6 +777,41 @@ export const TenantProfileScreen: React.FC<{
   const consents = consentRecords.filter((c) => c.tenantId === tenant.id);
   const logs = messageLogs.filter((m) => m.tenantId === tenant.id);
 
+  const savedCommLang = resolveTenantCommunicationLanguage(tenant);
+  const savedCommLangDef = getTenantLanguageDefinition(savedCommLang);
+  const savedCommLangBadge = formatTenantLanguageBadge(
+    savedCommLang,
+    tenant.communicationLanguageCustom
+  );
+
+  const openInlineLangEditor = () => {
+    setInlineCommLang(savedCommLang);
+    setInlineCommLangCustom(tenant.communicationLanguageCustom || '');
+    setLangEditorOpen(true);
+  };
+
+  const handleSaveInlineLang = async () => {
+    if (langSaving) return;
+    setLangSaving(true);
+    try {
+      await updateTenantRecord(tenant.id, {
+        communicationLanguage: inlineCommLang,
+        communicationLanguageCustom: inlineCommLang === 'other' ? inlineCommLangCustom : undefined,
+      });
+      setLangEditorOpen(false);
+      onNotify(
+        `${tenant.fullName}: Communication language set to ${formatTenantLanguageBadge(
+          inlineCommLang,
+          inlineCommLangCustom
+        )}`
+      );
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Unable to update communication language.');
+    } finally {
+      setLangSaving(false);
+    }
+  };
+
   const openEditModal = () => {
     setEditFullName(tenant.fullName);
     setEditPhone(tenant.primaryPhone || '');
@@ -754,6 +819,8 @@ export const TenantProfileScreen: React.FC<{
     setEditAltContact(tenant.alternativeContactName || '');
     setEditEmail(tenant.email || '');
     setEditChannel(tenant.preferredChannel);
+    setEditCommLang(savedCommLang);
+    setEditCommLangCustom(tenant.communicationLanguageCustom || '');
     setEditOccupants(String(tenant.occupantsCount || 1));
     setEditNotes(tenant.notes || '');
     setEditError(null);
@@ -773,6 +840,8 @@ export const TenantProfileScreen: React.FC<{
         alternativeContactName: editAltContact,
         email: editEmail,
         preferredChannel: editChannel,
+        communicationLanguage: editCommLang,
+        communicationLanguageCustom: editCommLang === 'other' ? editCommLangCustom : undefined,
         occupantsCount: Number(editOccupants) || 1,
         notes: editNotes,
       });
@@ -794,11 +863,43 @@ export const TenantProfileScreen: React.FC<{
     onNotify(`${tenant.fullName}: ${label}`);
   };
 
+  const dueDay = primaryTenancy?.dueDayOfMonth || 1;
+  const dueDateIso = `${currentPeriodKey()}-${String(dueDay).padStart(2, '0')}`;
+  const templateParams = {
+    tenantName: tenant.fullName,
+    unitNumber: primaryUnit?.unitNumber || 'your unit',
+    propertyName: primaryProperty?.name || 'our property',
+    landlordName: 'Akarai Management',
+    amountFormatted: formatZAR(
+      primarySummary && primarySummary.netBalanceDueCents > 0
+        ? primarySummary.netBalanceDueCents
+        : primaryTenancy?.rentAmountCents || 0
+    ),
+    balanceFormatted: formatZAR(Math.max(0, primarySummary?.netBalanceDueCents || 0)),
+    dueDateFormatted: formatSADate(dueDateIso),
+    reference: primaryTenancy?.tenancyReference || tenant.tenantCode,
+    periodLabel: currentPeriodKey(),
+    leaseEndDateFormatted: primaryTenancy?.endDate
+      ? formatSADate(primaryTenancy.endDate)
+      : 'Upcoming Renewal',
+    depositFormatted: formatZAR(primarySummary?.depositHeldLiabilityCents || 0),
+  };
+
+  const localizedQuickWa = renderTenantCommunication(
+    primarySummary && primarySummary.netBalanceDueCents > 0 ? 'arrears_follow_up' : 'general_message',
+    savedCommLang,
+    templateParams
+  );
+  const localizedProfilePreview = renderTenantCommunication(
+    previewTemplate,
+    savedCommLang,
+    templateParams
+  );
+
   const whatsappContact = tenant.primaryPhone || tenant.alternativePhone;
-  const whatsappText = primarySummary && primarySummary.netBalanceDueCents > 0
-    ? `Hi ${tenant.fullName}, quick update regarding ${primaryUnit?.unitNumber || 'your unit'} (${primaryProperty?.name || 'property'}): current balance due is ${formatZAR(primarySummary.netBalanceDueCents)}. Please let us know once paid so we can send your receipt.`
-    : `Hi ${tenant.fullName}, checking in regarding ${primaryUnit?.unitNumber || 'your unit'} at ${primaryProperty?.name || 'our property'}.`;
-  const whatsappUrl = whatsappContact ? buildWhatsAppUrl(whatsappContact, whatsappText) : null;
+  const whatsappUrl = whatsappContact
+    ? buildWhatsAppUrl(whatsappContact, localizedQuickWa.localizedBody)
+    : null;
 
   return (
     <div className="space-y-4 pb-6">
@@ -971,6 +1072,136 @@ export const TenantProfileScreen: React.FC<{
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>Statement</span>
           </button>
+        </div>
+
+        {/* Preferred Communication Language & Localized Preview */}
+        <div className="pt-2.5 border-t border-[#E6ECF3] dark:border-[#262B31] space-y-2.5">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 min-w-0">
+              <Globe className="w-4 h-4 text-[#0145F2] dark:text-[#5CA2FF] shrink-0" />
+              <div className="min-w-0">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#626A78] dark:text-[#98A1B2]">
+                  Communication Language
+                </div>
+                <div className="text-[13px] font-bold text-[#111318] dark:text-white flex items-center gap-1.5 flex-wrap">
+                  <span>{savedCommLangBadge}</span>
+                  {savedCommLangDef.translationStatus === 'unverified_native_review' && (
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#FEF3C7] dark:bg-[#78350F]/40 text-[#92400E] dark:text-[#FCD34D]">
+                      Native review required
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPreviewOpen((prev) => !prev)}
+                className="min-h-[36px] px-2.5 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1E222A] border border-[#E6ECF3] dark:border-[#262B31] text-[11.5px] font-semibold text-[#111318] dark:text-white inline-flex items-center gap-1"
+              >
+                <Eye className="w-3.5 h-3.5 text-[#0145F2] dark:text-[#5CA2FF]" />
+                <span>{previewOpen ? 'Hide Preview' : 'Preview'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={langEditorOpen ? () => setLangEditorOpen(false) : openInlineLangEditor}
+                className="min-h-[36px] px-2.5 rounded-[10px] bg-[#E7F0FF] dark:bg-[#132247] text-[11.5px] font-semibold text-[#0145F2] dark:text-[#5CA2FF]"
+              >
+                {langEditorOpen ? 'Cancel' : 'Change'}
+              </button>
+            </div>
+          </div>
+
+          {langEditorOpen && (
+            <div className="p-3 rounded-[14px] bg-[#F8FAFC] dark:bg-[#11161F] border border-[#E2E8F0] dark:border-[#2B333F] space-y-2.5">
+              <TenantLanguageSelector
+                value={inlineCommLang}
+                customValue={inlineCommLangCustom}
+                onChange={(code, custom) => {
+                  setInlineCommLang(code);
+                  setInlineCommLangCustom(custom ?? '');
+                }}
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setLangEditorOpen(false)}
+                  className="min-h-[38px] px-3 rounded-[10px] border border-[#E2E8F0] dark:border-[#334155] text-[12px] font-semibold text-[#475569] dark:text-[#CBD5E1]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={langSaving}
+                  onClick={handleSaveInlineLang}
+                  className="min-h-[38px] px-4 rounded-[10px] bg-[#0145F2] text-white text-[12px] font-semibold disabled:opacity-60"
+                >
+                  {langSaving ? 'Saving...' : 'Save Language'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {previewOpen && (
+            <div className="p-3 rounded-[14px] bg-[#F8FAFC] dark:bg-[#11161F] border border-[#E2E8F0] dark:border-[#2B333F] space-y-2 text-[12px]">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <select
+                  value={previewTemplate}
+                  onChange={(e) => setPreviewTemplate(e.target.value as TenantCommTemplateType)}
+                  aria-label="Preview communication template"
+                  className="min-h-[36px] px-2.5 py-1 rounded-[10px] border border-[#E2E8F0] dark:border-[#334155] bg-[#FFFFFF] dark:bg-[#1E242D] text-[12px] font-semibold text-[#111318] dark:text-white"
+                >
+                  {TENANT_COMM_TEMPLATE_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                {savedCommLang !== 'en' && !localizedProfilePreview.usesEnglishFallback && (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewShowEnglish((prev) => !prev)}
+                    className="text-[11px] font-semibold text-[#0145F2] dark:text-[#68A2FF] underline underline-offset-2"
+                  >
+                    {previewShowEnglish ? 'Hide English' : 'View English'}
+                  </button>
+                )}
+              </div>
+
+              {localizedProfilePreview.verificationNotice && (
+                <div className="p-2 rounded-[10px] bg-[#FFFBEB] dark:bg-[#78350F]/20 border border-[#FDE68A] dark:border-[#92400E]/50 text-[11px] text-[#92400E] dark:text-[#FDE68A] flex items-start gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>{localizedProfilePreview.verificationNotice}</span>
+                </div>
+              )}
+
+              <div
+                dir={localizedProfilePreview.dir}
+                className="p-2.5 rounded-[10px] bg-[#FFFFFF] dark:bg-[#1E242D] border border-[#E6ECF3] dark:border-[#2B333F] space-y-1"
+              >
+                <div className="font-bold text-[#111318] dark:text-white">
+                  {localizedProfilePreview.localizedSubject}
+                </div>
+                <p className="text-[#374151] dark:text-[#CBD5E1] leading-relaxed whitespace-pre-line">
+                  {localizedProfilePreview.localizedBody}
+                </p>
+              </div>
+
+              {previewShowEnglish && savedCommLang !== 'en' && !localizedProfilePreview.usesEnglishFallback && (
+                <div className="p-2.5 rounded-[10px] bg-[#EDF1F5] dark:bg-[#161B24] text-[11.5px] text-[#475569] dark:text-[#94A3B8]">
+                  <span className="font-semibold block mb-0.5">English translation:</span>
+                  {localizedProfilePreview.englishBody}
+                </div>
+              )}
+
+              <Link
+                to={`/communications?tenantId=${tenant.id}&template=${previewTemplate}`}
+                className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#0145F2] dark:text-[#68A2FF] hover:underline"
+              >
+                Open in Communication Center →
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* Documentation Review Selector */}
@@ -1231,6 +1462,16 @@ export const TenantProfileScreen: React.FC<{
                 </select>
               </div>
             </div>
+
+            <TenantLanguageSelector
+              id="edit-tenant-comm-lang"
+              value={editCommLang}
+              customValue={editCommLangCustom}
+              onChange={(code, custom) => {
+                setEditCommLang(code);
+                setEditCommLangCustom(custom ?? '');
+              }}
+            />
 
             <div>
               <label className="block font-semibold text-[#374151] dark:text-[#C4C9D1] mb-1">

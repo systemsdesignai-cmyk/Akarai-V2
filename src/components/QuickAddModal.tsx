@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   ChevronRight,
   Copy,
   Download,
   ExternalLink,
+  Globe,
+  Languages,
   MessageCircle,
   Plus,
   X,
@@ -60,6 +63,17 @@ import {
   todayIso,
 } from '../utils/format';
 import { useLanguagePreference } from './DesignSystem';
+import { TenantLanguageSelector } from './TenantLanguageSelector';
+import {
+  DEFAULT_TENANT_LANGUAGE_CODE,
+  formatTenantLanguageBadge,
+  resolveTenantCommunicationLanguage,
+  type TenantCommunicationLanguageCode,
+} from '../i18n/tenantLanguages';
+import {
+  getOnboardingRentalLocalization,
+  renderTenantCommunication,
+} from '../i18n/tenantTemplates';
 import {
   getContextualQuickActionsForScreen,
   resolveActiveScreenContext,
@@ -212,7 +226,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   const [unitRentRands, setUnitRentRands] = useState('3500.00');
   const [unitElecMeter] = useState('');
 
-  // 4. Tenant Form State (+ optional instant vacant-unit assignment)
+  // 4. Tenant Form State (3-Step Multilingual Onboarding + optional instant vacant-unit assignment)
+  const [tenStep, setTenStep] = useState<1 | 2 | 3>(1);
   const [tenFullName, setTenFullName] = useState('');
   const [tenProvisional] = useState('');
   const [tenPhone, setTenPhone] = useState('');
@@ -225,8 +240,20 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   const [tenHasInternet] = useState(true);
   const [tenChannel] = useState<CommunicationChannel>('whatsapp');
   const [tenNotes] = useState('');
+  const [tenCommLang, setTenCommLang] = useState<TenantCommunicationLanguageCode>(
+    DEFAULT_TENANT_LANGUAGE_CODE
+  );
+  const [tenCommLangCustom, setTenCommLangCustom] = useState('');
+  const [tenOnboardingLangView, setTenOnboardingLangView] = useState<'tenant' | 'landlord'>('tenant');
+  const [tenPreviewShowEnglish, setTenPreviewShowEnglish] = useState(false);
   const [tenAssignRentRands, setTenAssignRentRands] = useState('3500.00');
   const [tenAssignDepositRands, setTenAssignDepositRands] = useState('0.00');
+  const [tenAssignDueDay, setTenAssignDueDay] = useState('1');
+  const [tenAssignStartDate, setTenAssignStartDate] = useState(() => todayIso());
+  const [tenAssignEndDate, setTenAssignEndDate] = useState('');
+  const [tenAssignOpeningBalanceRands, setTenAssignOpeningBalanceRands] = useState('0.00');
+  const [tenAssignExtraChargesRands, setTenAssignExtraChargesRands] = useState('0.00');
+  const [tenAssignExtraChargesLabel] = useState('Additional Monthly Charges');
   const [tenGenerateFirstCharge, setTenGenerateFirstCharge] = useState(true);
 
   // 5. Tenancy Form State
@@ -257,6 +284,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   const [notBody, setNotBody] = useState(
     'Dear Tenant, please note your upcoming rental payment / routine unit inspection scheduled for this week.'
   );
+  const [notShowEnglishRef, setNotShowEnglishRef] = useState(false);
+  const [receiptShowEnglish, setReceiptShowEnglish] = useState(false);
 
   // 8. Expense Form State
   const [expPropId, setExpPropId] = useState('');
@@ -281,24 +310,32 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     [units, activeTenancies]
   );
 
-  // Build context-aware reminder message for a specific tenant
-  const buildReminderMessageForTenant = (targetTenantId?: string) => {
+  // Build localized context-aware reminder message for a specific tenant in their preferred communication language
+  const buildLocalizedReminderForTenant = (targetTenantId?: string) => {
     const ten = tenants.find((x) => x.id === targetTenantId);
-    if (!ten) {
-      return 'Dear Tenant, this is a friendly reminder regarding your upcoming or overdue rental payment. Please share your proof of payment once completed.';
-    }
-    const tenancy =
-      tenancies.find((l) => l.primaryTenantId === ten.id && l.status !== 'ended') ||
-      tenancies.find((l) => l.primaryTenantId === ten.id);
+    const tenancy = ten
+      ? tenancies.find((l) => l.primaryTenantId === ten.id && l.status !== 'ended') ||
+        tenancies.find((l) => l.primaryTenantId === ten.id)
+      : undefined;
     const unit = units.find((u) => u.id === tenancy?.unitId);
+    const property = properties.find((p) => p.id === (tenancy?.propertyId || unit?.propertyId));
     const unpaidCents = tenancy ? getUnpaidBalanceForTenancy(tenancy.id) : 0;
-    const balanceDisplay =
-      unpaidCents > 0
-        ? formatZAR(unpaidCents)
-        : tenancy
-          ? formatZAR(tenancy.rentAmountCents)
-          : formatZAR(0);
-    return `Dear ${ten.fullName}, friendly reminder regarding ${unit ? unit.unitNumber : 'your unit'}. Current balance due: ${balanceDisplay}. Reference: ${tenancy?.tenancyReference || ten.tenantCode}.`;
+    const amountCents = unpaidCents > 0 ? unpaidCents : tenancy?.rentAmountCents || 0;
+    const dueDay = tenancy?.dueDayOfMonth || 1;
+    const dueDateIso = `${currentPeriodKey()}-${String(dueDay).padStart(2, '0')}`;
+    const langCode = resolveTenantCommunicationLanguage(ten);
+
+    return renderTenantCommunication('rent_reminder', langCode, {
+      tenantName: ten?.fullName || 'Tenant',
+      unitNumber: unit?.unitNumber || 'your unit',
+      propertyName: property?.name || 'the property',
+      landlordName: activeUserName || 'Akarai Management',
+      amountFormatted: formatZAR(amountCents),
+      balanceFormatted: formatZAR(unpaidCents),
+      dueDateFormatted: formatSADate(dueDateIso),
+      reference: tenancy?.tenancyReference || ten?.tenantCode || 'N/A',
+      periodLabel: currentPeriodKey(),
+    });
   };
 
   // Apply context-aware & explicit prefill when modal opens
@@ -306,6 +343,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     if (!isOpen) return;
 
     setCompletedReceipt(null);
+    setReceiptShowEnglish(false);
     setActiveTab(initialTab);
     if (initialTab === 'payments_menu' || initialTab === 'menu') {
       setOriginMenu(initialTab);
@@ -316,6 +354,19 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     setPayDate(todayIso());
     setExpDate(todayIso());
     setLseStartDate(`${currentPeriodKey()}-01`);
+
+    // Reset 3-step multilingual tenant onboarding state cleanly on open
+    setTenStep(1);
+    setTenCommLang(DEFAULT_TENANT_LANGUAGE_CODE);
+    setTenCommLangCustom('');
+    setTenOnboardingLangView('tenant');
+    setTenPreviewShowEnglish(false);
+    setTenAssignDueDay('1');
+    setTenAssignStartDate(todayIso());
+    setTenAssignEndDate('');
+    setTenAssignOpeningBalanceRands('0.00');
+    setTenAssignExtraChargesRands('0.00');
+    setNotShowEnglishRef(false);
 
     const resolvedPropId =
       prefill?.propertyId ||
@@ -385,7 +436,9 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
 
     setNotTenantId(resolvedTenantId);
     if (resolvedTenantId) {
-      setNotBody(buildReminderMessageForTenant(resolvedTenantId));
+      const rendered = buildLocalizedReminderForTenant(resolvedTenantId);
+      setNotSubject(rendered.localizedSubject);
+      setNotBody(rendered.localizedBody);
     }
 
     if (screenContext.estimatedRepairCostCents && screenContext.estimatedRepairCostCents > 0) {
@@ -477,8 +530,9 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     if (item.presetMode === 'issue_receipt') {
       setPayNotes('Official Rent Receipt Issued & Shared');
     } else if (item.presetMode === 'rent_reminder') {
-      setNotSubject(t.commsMaintDocs.templateRentReminder);
-      setNotBody(buildReminderMessageForTenant(notTenantId || screenContext.tenantId));
+      const rendered = buildLocalizedReminderForTenant(notTenantId || screenContext.tenantId);
+      setNotSubject(rendered.localizedSubject);
+      setNotBody(rendered.localizedBody);
     }
 
     if (item.targetTab) {
@@ -489,13 +543,29 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   // Post-Payment Receipt Ready Confirmation Sheet (closes the payment -> receipt -> WhatsApp/PDF loop in 1 tap)
   if (completedReceipt) {
     const { receipt, payment, tenant } = completedReceipt;
-    const balanceLine =
+    const tenantLangCode = resolveTenantCommunicationLanguage(tenant);
+    const tenantLangLabel = formatTenantLanguageBadge(
+      tenantLangCode,
+      tenant?.communicationLanguageCustom
+    );
+    const balanceDisplay =
       receipt.balanceAfterPaymentCents > 0
-        ? `Remaining balance: ${formatZAR(receipt.balanceAfterPaymentCents)}`
+        ? formatZAR(receipt.balanceAfterPaymentCents)
         : receipt.balanceAfterPaymentCents < 0
-          ? `Advance credit: ${formatZAR(Math.abs(receipt.balanceAfterPaymentCents))}`
-          : 'Account balance: R 0.00 (Settled)';
-    const waReceiptMessage = `Receipt ${receipt.receiptNumber} from ${receipt.landlordName}\nTenant: ${receipt.tenantName}\nUnit: ${receipt.propertyUnitLabel}\nAmount Paid: ${formatZAR(receipt.amountCents)} (${PAYMENT_METHOD_LABELS[receipt.paymentMethod] || receipt.paymentMethod})\nDate: ${formatSADate(receipt.transactionDate)}\n${balanceLine}`;
+          ? `${formatZAR(Math.abs(receipt.balanceAfterPaymentCents))} credit`
+          : 'R 0.00';
+    const localizedReceipt = renderTenantCommunication('payment_acknowledgement', tenantLangCode, {
+      tenantName: receipt.tenantName,
+      unitNumber: receipt.propertyUnitLabel,
+      propertyName: receipt.propertyUnitLabel,
+      landlordName: receipt.landlordName,
+      amountFormatted: `${formatZAR(receipt.amountCents)} (${PAYMENT_METHOD_LABELS[receipt.paymentMethod] || receipt.paymentMethod})`,
+      balanceFormatted: balanceDisplay,
+      dueDateFormatted: formatSADate(receipt.transactionDate),
+      reference: receipt.receiptNumber,
+      periodLabel: receipt.transactionDate.slice(0, 7),
+    });
+    const waReceiptMessage = localizedReceipt.localizedBody;
     const waLink = buildWhatsAppUrl(
       tenant?.primaryPhone || tenant?.alternativePhone,
       waReceiptMessage
@@ -521,11 +591,12 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             propertyId: receipt.propertyId,
             channel: 'whatsapp',
             templateType: 'payment_acknowledgement',
-            subject: `Receipt ${receipt.receiptNumber}`,
+            languageCode: tenantLangCode,
+            subject: localizedReceipt.localizedSubject,
             body: waReceiptMessage,
             recipientContact: tenant.primaryPhone || tenant.alternativePhone || 'WhatsApp',
             deliveryStatus: 'handed-off',
-            statusEvidenceNote: 'Opened WhatsApp receipt share from Quick Payment confirmation.',
+            statusEvidenceNote: `Opened WhatsApp receipt share (${tenantLangLabel}) from Quick Payment confirmation.`,
           });
         } catch {
           // Non-blocking audit log
@@ -588,6 +659,43 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             </div>
           </div>
 
+          {/* Localized Receipt Message Preview */}
+          <div className="rounded-[16px] bg-[#FFFFFF] dark:bg-[#1E242D] border border-[#E6ECF4] dark:border-[#2B333F] p-3.5 space-y-2 text-[12px]">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0145F2] dark:text-[#68A2FF]">
+                <Globe className="w-3.5 h-3.5" />
+                <span>Receipt Language: {tenantLangLabel}</span>
+              </span>
+              {tenantLangCode !== 'en' && !localizedReceipt.usesEnglishFallback && (
+                <button
+                  type="button"
+                  onClick={() => setReceiptShowEnglish((prev) => !prev)}
+                  className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] underline underline-offset-2"
+                >
+                  {receiptShowEnglish ? 'Hide English' : 'View English'}
+                </button>
+              )}
+            </div>
+            {localizedReceipt.verificationNotice && (
+              <div className="p-2 rounded-lg bg-[#FFFBEB] dark:bg-[#78350F]/20 border border-[#FDE68A] dark:border-[#92400E]/50 text-[11px] text-[#92400E] dark:text-[#FDE68A] flex items-start gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>{localizedReceipt.verificationNotice}</span>
+              </div>
+            )}
+            <p
+              dir={localizedReceipt.dir}
+              className="text-[#111318] dark:text-[#E5E7EB] leading-relaxed whitespace-pre-line"
+            >
+              {waReceiptMessage}
+            </p>
+            {receiptShowEnglish && tenantLangCode !== 'en' && !localizedReceipt.usesEnglishFallback && (
+              <div className="pt-2 border-t border-[#EDF1F5] dark:border-[#2B333F] text-[11.5px] text-[#475569] dark:text-[#94A3B8]">
+                <span className="font-semibold block mb-0.5">English reference:</span>
+                {localizedReceipt.englishBody}
+              </div>
+            )}
+          </div>
+
           <div className="space-y-2">
             {waLink ? (
               <a
@@ -598,7 +706,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 className="w-full min-h-[48px] px-4 rounded-[15px] bg-[#12A150] hover:bg-[#0E8A44] text-white text-[14px] font-bold flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12A150]"
               >
                 <MessageCircle className="w-[18px] h-[18px]" />
-                <span>Send Receipt on WhatsApp</span>
+                <span>Send Receipt on WhatsApp ({tenantLangLabel})</span>
                 <ExternalLink className="w-3.5 h-3.5 opacity-85" />
               </a>
             ) : (
@@ -815,6 +923,9 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
       } else if (activeTab === 'tenant') {
         if (!tenFullName.trim())
           throw new Error('Tenant name or provisional identifier is required.');
+        if (tenAssignEndDate && tenAssignStartDate && tenAssignEndDate < tenAssignStartDate) {
+          throw new Error('Lease expiration date cannot be earlier than commencement date.');
+        }
         const ten = await createTenantRecord({
           fullName: tenFullName,
           provisionalIdentifier: tenProvisional,
@@ -827,6 +938,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           documentationType: tenDocType,
           documentationStatus: tenDocStatus,
           preferredChannel: tenHasSmartphone ? tenChannel : 'in_person',
+          communicationLanguage: tenCommLang,
+          communicationLanguageCustom: tenCommLang === 'other' ? tenCommLangCustom : undefined,
           occupantsCount: 1,
           portalAccessEnabled: tenHasSmartphone && tenHasInternet,
           notes: tenNotes,
@@ -836,20 +949,26 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           if (chosenUnit) {
             const rentCents = parseZARToCents(tenAssignRentRands) || chosenUnit.standardRentCents;
             const depCents = parseZARToCents(tenAssignDepositRands);
+            const extraCents = parseZARToCents(tenAssignExtraChargesRands);
+            const openingBalCents = parseZARToCents(tenAssignOpeningBalanceRands);
+            const startDateValue = tenAssignStartDate || todayIso();
             const lse = await createTenancyRecord({
               propertyId: chosenUnit.propertyId,
               unitId: chosenUnit.id,
               primaryTenantId: ten.id,
               leaseCategory: lseCategory,
-              startDate: todayIso(),
+              startDate: startDateValue,
+              endDate: tenAssignEndDate || undefined,
               rentAmountCents: rentCents,
-              dueDayOfMonth: 1,
+              dueDayOfMonth: Math.min(28, Math.max(1, parseInt(tenAssignDueDay, 10) || 1)),
               depositRequiredCents: depCents,
               depositReceivedCents: depCents,
-              recurringUtilityChargeCents: 0,
+              recurringUtilityChargeCents: extraCents,
+              recurringUtilityLabel: tenAssignExtraChargesLabel,
+              openingBalanceCents: openingBalCents,
               noticePeriodDays: 30,
               generateFirstMonthCharge: tenGenerateFirstCharge,
-              firstChargePeriodKey: currentPeriodKey(),
+              firstChargePeriodKey: startDateValue.slice(0, 7) || currentPeriodKey(),
             });
             setTenFullName('');
             setTenPhone('');
@@ -912,12 +1031,14 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           throw new Error(contextualActions.context.confirmTenantRequired);
         }
         const tenancy = tenancies.find((ten) => ten.primaryTenantId === targetTenant.id);
+        const targetLang = resolveTenantCommunicationLanguage(targetTenant);
         await logCommunicationEntry({
           tenantId: targetTenant.id,
           tenancyId: tenancy?.id,
           propertyId: tenancy?.propertyId,
           channel: notChannel,
-          templateType: 'general_message',
+          templateType: 'rent_reminder',
+          languageCode: targetLang,
           subject: notSubject || 'Landlord Notice',
           body: notBody,
           recipientContact:
@@ -925,8 +1046,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           deliveryStatus: notChannel === 'in_person' ? 'logged-offline' : 'drafted',
           statusEvidenceNote:
             notChannel === 'in_person'
-              ? 'Logged as printed/in-person notice.'
-              : 'Saved notice in Communication Center.',
+              ? `Logged as printed/in-person notice (${formatTenantLanguageBadge(targetLang, targetTenant.communicationLanguageCustom)}).`
+              : `Saved notice in Communication Center (${formatTenantLanguageBadge(targetLang, targetTenant.communicationLanguageCustom)}).`,
         });
         onSuccess?.(`${t.common.notice}: "${notSubject}" (${targetTenant.fullName})`);
         onClose();
@@ -961,8 +1082,33 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     }
   };
 
+  const handleTenantStepNext = () => {
+    setErrorMsg(null);
+    if (tenStep === 1) {
+      if (!tenFullName.trim()) {
+        setErrorMsg('Tenant full name is required before continuing.');
+        return;
+      }
+      // Step 2 automatically displays in the tenant's chosen preferred communication language by default
+      setTenOnboardingLangView('tenant');
+      setTenStep(2);
+      return;
+    }
+    if (tenStep === 2) {
+      if (tenAssignEndDate && tenAssignStartDate && tenAssignEndDate < tenAssignStartDate) {
+        setErrorMsg('Lease expiration date cannot be earlier than commencement date.');
+        return;
+      }
+      setTenStep(3);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (activeTab === 'tenant' && tenStep < 3) {
+      handleTenantStepNext();
+      return;
+    }
     await submitRecord(false);
   };
 
@@ -1396,176 +1542,530 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             </>
           )}
 
-          {activeTab === 'tenant' && (
-            <>
-              <div>
-                <label
-                  htmlFor="qa-ten-name"
-                  className="block text-[13px] font-bold text-[#111318] dark:text-[#FFFFFF] mb-1.5"
-                >
-                  {t.quickActions.fields.fullName}
-                </label>
-                <input
-                  id="qa-ten-name"
-                  type="text"
-                  required
-                  placeholder="e.g. Abdiis Dhababaa / ዳዊት ተስፋዬ"
-                  value={tenFullName}
-                  onChange={(e) => setTenFullName(e.target.value)}
-                  className="w-full min-h-[46px] px-3.5 py-2.5 rounded-[14px] border-2 border-[#0145F2] bg-[#FFFFFF] dark:bg-[#111317] text-[15px] font-medium text-[#111318] dark:text-[#FFFFFF] focus:outline-none focus:border-[#0145F2]"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="qa-ten-unit"
-                  className="block text-[13px] font-bold text-[#111318] dark:text-[#FFFFFF] mb-1.5"
-                >
-                  {t.quickActions.fields.unit} (Optional — Assign Vacant Unit Now)
-                </label>
-                <select
-                  id="qa-ten-unit"
-                  value={lseUnitId}
-                  onChange={(e) => {
-                    const nextUnitId = e.target.value;
-                    setLseUnitId(nextUnitId);
-                    const found = units.find((u) => u.id === nextUnitId);
-                    if (found) {
-                      setTenAssignRentRands((found.standardRentCents / 100).toFixed(2));
-                    }
-                  }}
-                  className="w-full min-h-[46px] px-3.5 py-2.5 rounded-[14px] border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#161920] text-[14.5px] font-medium text-[#111318] dark:text-[#FFFFFF] focus:outline-none focus:border-[#0145F2]"
-                >
-                  <option value="">Register tenant profile only (assign unit later)</option>
-                  {vacantUnits.map((u) => {
-                    const prop = properties.find((p) => p.id === u.propertyId);
+          {activeTab === 'tenant' && (() => {
+            const tenantLoc = getOnboardingRentalLocalization(tenCommLang);
+            const landlordLoc = getOnboardingRentalLocalization('en');
+            const activeStep2Loc =
+              tenOnboardingLangView === 'tenant' ? tenantLoc : landlordLoc;
+            const chosenUnit = units.find((u) => u.id === lseUnitId);
+            const chosenProperty = chosenUnit
+              ? properties.find((p) => p.id === chosenUnit.propertyId)
+              : properties[0];
+            const rentCentsPreview = parseZARToCents(tenAssignRentRands);
+            const depositCentsPreview = parseZARToCents(tenAssignDepositRands);
+            const openingBalCentsPreview = parseZARToCents(tenAssignOpeningBalanceRands);
+            const extraChargesCentsPreview = parseZARToCents(tenAssignExtraChargesRands);
+            const tenantLangDisplay = formatTenantLanguageBadge(tenCommLang, tenCommLangCustom);
+            const welcomePreview = renderTenantCommunication('welcome_message', tenCommLang, {
+              tenantName: tenFullName.trim() || 'Tenant',
+              unitNumber: chosenUnit?.unitNumber || tenantLoc.strings.noUnitAssignedLabel,
+              propertyName: chosenProperty?.name || 'Akarai Property',
+              landlordName: activeUserName || 'Akarai Management',
+              amountFormatted: formatZAR(rentCentsPreview),
+              balanceFormatted: formatZAR(openingBalCentsPreview),
+              dueDateFormatted: `${tenantLoc.strings.dayOfMonthPrefix} ${tenAssignDueDay || '1'}`,
+              reference: chosenUnit ? `LSE-${chosenUnit.unitNumber}` : 'NEW-TENANT',
+              periodLabel: (tenAssignStartDate || todayIso()).slice(0, 7),
+              leaseEndDateFormatted: tenAssignEndDate
+                ? formatSADate(tenAssignEndDate)
+                : tenantLoc.strings.openEndedLeaseLabel,
+              depositFormatted: formatZAR(depositCentsPreview),
+            });
+
+            return (
+              <div className="space-y-3.5">
+                {/* Compact 3-Step Multilingual Onboarding Progress */}
+                <div className="grid grid-cols-3 gap-1.5 p-1 rounded-[14px] bg-[#EDF1F5] dark:bg-[#11161F]">
+                  {[
+                    { num: 1 as const, label: '1. Tenant' },
+                    { num: 2 as const, label: '2. Rental' },
+                    { num: 3 as const, label: '3. Review' },
+                  ].map((s) => {
+                    const isActive = tenStep === s.num;
+                    const isDone = tenStep > s.num;
                     return (
-                      <option key={u.id} value={u.id}>
-                        {u.unitNumber} {u.name ? `· ${u.name}` : ''} ({prop?.name || 'Property'}) —{' '}
-                        {formatZAR(u.standardRentCents)}/mo
-                      </option>
+                      <button
+                        key={s.num}
+                        type="button"
+                        onClick={() => {
+                          if (s.num < tenStep) {
+                            setErrorMsg(null);
+                            setTenStep(s.num);
+                          }
+                        }}
+                        disabled={s.num > tenStep}
+                        className={`min-h-[36px] px-2 rounded-[10px] text-[11.5px] font-bold transition-colors ${
+                          isActive
+                            ? 'bg-[#FFFFFF] dark:bg-[#1E242D] text-[#0145F2] dark:text-[#68A2FF] shadow-xs'
+                            : isDone
+                              ? 'text-[#12A150] dark:text-[#23D160] hover:bg-white/50 dark:hover:bg-white/5'
+                              : 'text-[#64748B] dark:text-[#64748B] opacity-75 cursor-not-allowed'
+                        }`}
+                      >
+                        {isDone ? `✓ ${s.label}` : s.label}
+                      </button>
                     );
                   })}
-                </select>
-                {vacantUnits.length === 0 && (
-                  <p className="text-[11px] text-[#626A78] dark:text-[#98A1B2] mt-1">
-                    No vacant units currently available — tenant will be saved to your directory.
-                  </p>
+                </div>
+
+                {/* STEP 1 — Tenant Details & Communication Language */}
+                {tenStep === 1 && (
+                  <div className="space-y-3">
+                    <div>
+                      <label
+                        htmlFor="qa-ten-name"
+                        className="block text-[13px] font-bold text-[#111318] dark:text-[#FFFFFF] mb-1.5"
+                      >
+                        {t.quickActions.fields.fullName}
+                      </label>
+                      <input
+                        id="qa-ten-name"
+                        type="text"
+                        required
+                        placeholder="e.g. Abdiis Dhababaa / ዳዊት ተስፋዬ"
+                        value={tenFullName}
+                        onChange={(e) => setTenFullName(e.target.value)}
+                        className="w-full min-h-[46px] px-3.5 py-2.5 rounded-[14px] border-2 border-[#0145F2] bg-[#FFFFFF] dark:bg-[#111317] text-[15px] font-medium text-[#111318] dark:text-[#FFFFFF] focus:outline-none focus:border-[#0145F2]"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="qa-ten-phone"
+                        className="block text-[13px] font-bold text-[#111318] dark:text-[#FFFFFF] mb-1.5"
+                      >
+                        {t.quickActions.fields.phone}
+                      </label>
+                      <input
+                        id="qa-ten-phone"
+                        type="tel"
+                        placeholder="+27 71 234 5678"
+                        value={tenPhone}
+                        onChange={(e) => setTenPhone(e.target.value)}
+                        className="w-full min-h-[46px] px-3.5 py-2.5 rounded-[14px] border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#161920] text-[14.5px] font-medium text-[#111318] dark:text-[#FFFFFF] focus:outline-none focus:border-[#0145F2]"
+                      />
+                    </div>
+
+                    {/* Preferred Communication Language Selector */}
+                    <TenantLanguageSelector
+                      id="qa-ten-comm-lang"
+                      value={tenCommLang}
+                      customValue={tenCommLangCustom}
+                      onChange={(code, custom) => {
+                        setTenCommLang(code);
+                        setTenCommLangCustom(custom ?? '');
+                      }}
+                    />
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <label
+                          htmlFor="qa-ten-doc"
+                          className="block text-xs font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1"
+                        >
+                          {t.quickActions.fields.docStatus}
+                        </label>
+                        <select
+                          id="qa-ten-doc"
+                          value={tenDocStatus}
+                          onChange={(e) => setTenDocStatus(e.target.value as DocumentationStatus)}
+                          className="w-full min-h-[44px] px-3 py-1.5 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D]"
+                        >
+                          <option value="not-provided">
+                            {t.domainLabels.docStatuses['not-provided']}
+                          </option>
+                          <option value="pending-review">
+                            {t.domainLabels.docStatuses['pending-review']}
+                          </option>
+                          <option value="reviewed-but-unverified">
+                            {t.domainLabels.docStatuses['reviewed-but-unverified']}
+                          </option>
+                          <option value="verified">{t.domainLabels.docStatuses.verified}</option>
+                        </select>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-4 pt-2 sm:pt-5">
+                        <label className="flex items-center gap-2 text-xs min-h-[36px]">
+                          <input
+                            type="checkbox"
+                            checked={tenHasSmartphone}
+                            onChange={(e) => setTenHasSmartphone(e.target.checked)}
+                          />
+                          {t.quickActions.fields.smartphone}
+                        </label>
+                        <label className="flex items-center gap-2 text-xs min-h-[36px]">
+                          <input
+                            type="checkbox"
+                            checked={tenHasBank}
+                            onChange={(e) => setTenHasBank(e.target.checked)}
+                          />
+                          {t.quickActions.fields.bank}
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 2 — Rental Details (Defaults to Tenant's Selected Language with Discreet Toggle) */}
+                {tenStep === 2 && (
+                  <div className="space-y-3">
+                    {/* Discreet Temporary Display Language Toggle (Never changes landlord global UI language) */}
+                    <div className="rounded-[14px] bg-[#FFFFFF] dark:bg-[#1E242D] border border-[#E4E9F2] dark:border-[#2B333F] p-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Languages className="w-4 h-4 text-[#0145F2] dark:text-[#68A2FF] shrink-0" />
+                        <span className="text-[11.5px] font-semibold text-[#111318] dark:text-[#E5E7EB] truncate">
+                          {tenOnboardingLangView === 'tenant'
+                            ? `Viewing in ${tenantLangDisplay}`
+                            : 'Viewing in Landlord Language (English)'}
+                        </span>
+                      </div>
+                      {tenCommLang !== 'en' && (
+                        <div className="inline-flex rounded-[10px] bg-[#EDF1F5] dark:bg-[#11161F] p-0.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setTenOnboardingLangView('tenant')}
+                            className={`min-h-[32px] px-2.5 rounded-[8px] text-[11px] font-bold transition-colors ${
+                              tenOnboardingLangView === 'tenant'
+                                ? 'bg-[#0145F2] text-white'
+                                : 'text-[#475569] dark:text-[#94A3B8]'
+                            }`}
+                          >
+                            {tenantLoc.language.englishName}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setTenOnboardingLangView('landlord')}
+                            className={`min-h-[32px] px-2.5 rounded-[8px] text-[11px] font-bold transition-colors ${
+                              tenOnboardingLangView === 'landlord'
+                                ? 'bg-[#0145F2] text-white'
+                                : 'text-[#475569] dark:text-[#94A3B8]'
+                            }`}
+                          >
+                            My Language
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {tenOnboardingLangView === 'tenant' && tenantLoc.verificationNotice && (
+                      <div className="p-2.5 rounded-[12px] bg-[#FFFBEB] dark:bg-[#78350F]/20 border border-[#FDE68A] dark:border-[#92400E]/50 flex items-start gap-2 text-[11.5px] text-[#92400E] dark:text-[#FDE68A] leading-relaxed">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#D97706] dark:text-[#FBBF24]" />
+                        <span>{tenantLoc.verificationNotice}</span>
+                      </div>
+                    )}
+
+                    <div dir={activeStep2Loc.dir} className="space-y-3">
+                      <div>
+                        <div className="text-[14px] font-bold text-[#111318] dark:text-[#FFFFFF]">
+                          {activeStep2Loc.strings.step2Title}
+                        </div>
+                        <p className="text-[11.5px] text-[#626A78] dark:text-[#98A1B2] mt-0.5">
+                          {activeStep2Loc.strings.step2Subtitle}
+                        </p>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="qa-ten-unit"
+                          className="block text-[12px] font-bold text-[#111318] dark:text-[#FFFFFF] mb-1"
+                        >
+                          {activeStep2Loc.strings.unitLabel}
+                        </label>
+                        <select
+                          id="qa-ten-unit"
+                          value={lseUnitId}
+                          onChange={(e) => {
+                            const nextUnitId = e.target.value;
+                            setLseUnitId(nextUnitId);
+                            const found = units.find((u) => u.id === nextUnitId);
+                            if (found) {
+                              setTenAssignRentRands((found.standardRentCents / 100).toFixed(2));
+                            }
+                          }}
+                          className="w-full min-h-[44px] px-3 py-2 rounded-[12px] border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D] text-[13.5px] text-[#111318] dark:text-[#FFFFFF]"
+                        >
+                          <option value="">{activeStep2Loc.strings.unitOptionalPlaceholder}</option>
+                          {vacantUnits.map((u) => {
+                            const prop = properties.find((p) => p.id === u.propertyId);
+                            return (
+                              <option key={u.id} value={u.id}>
+                                {u.unitNumber} {u.name ? `· ${u.name}` : ''} ({prop?.name || 'Property'}) —{' '}
+                                {formatZAR(u.standardRentCents)}/mo
+                              </option>
+                            );
+                          })}
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label
+                            htmlFor="qa-ten-rent"
+                            className="block text-[11.5px] font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
+                          >
+                            {activeStep2Loc.strings.monthlyRentLabel}
+                          </label>
+                          <input
+                            id="qa-ten-rent"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            dir="ltr"
+                            value={tenAssignRentRands}
+                            onChange={(e) => setTenAssignRentRands(e.target.value)}
+                            className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D] font-mono tabular-nums"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="qa-ten-deposit"
+                            className="block text-[11.5px] font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
+                          >
+                            {activeStep2Loc.strings.depositLabel}
+                          </label>
+                          <input
+                            id="qa-ten-deposit"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            dir="ltr"
+                            value={tenAssignDepositRands}
+                            onChange={(e) => setTenAssignDepositRands(e.target.value)}
+                            className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D] font-mono tabular-nums"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div>
+                          <label
+                            htmlFor="qa-ten-due-day"
+                            className="block text-[11.5px] font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
+                          >
+                            {activeStep2Loc.strings.paymentDueDateLabel}
+                          </label>
+                          <input
+                            id="qa-ten-due-day"
+                            type="number"
+                            min="1"
+                            max="28"
+                            dir="ltr"
+                            value={tenAssignDueDay}
+                            onChange={(e) => setTenAssignDueDay(e.target.value)}
+                            className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D] font-mono tabular-nums"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="qa-ten-start"
+                            className="block text-[11.5px] font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
+                          >
+                            {activeStep2Loc.strings.leaseStartDateLabel}
+                          </label>
+                          <input
+                            id="qa-ten-start"
+                            type="date"
+                            dir="ltr"
+                            value={tenAssignStartDate}
+                            onChange={(e) => setTenAssignStartDate(e.target.value)}
+                            className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D]"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="qa-ten-end"
+                            className="block text-[11.5px] font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
+                          >
+                            {activeStep2Loc.strings.leaseEndDateLabel}
+                          </label>
+                          <input
+                            id="qa-ten-end"
+                            type="date"
+                            dir="ltr"
+                            value={tenAssignEndDate}
+                            onChange={(e) => setTenAssignEndDate(e.target.value)}
+                            className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label
+                            htmlFor="qa-ten-opening"
+                            className="block text-[11.5px] font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
+                          >
+                            {activeStep2Loc.strings.outstandingBalanceLabel}
+                          </label>
+                          <input
+                            id="qa-ten-opening"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            dir="ltr"
+                            value={tenAssignOpeningBalanceRands}
+                            onChange={(e) => setTenAssignOpeningBalanceRands(e.target.value)}
+                            className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D] font-mono tabular-nums"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="qa-ten-extra"
+                            className="block text-[11.5px] font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
+                          >
+                            {activeStep2Loc.strings.additionalChargesLabel}
+                          </label>
+                          <input
+                            id="qa-ten-extra"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            dir="ltr"
+                            value={tenAssignExtraChargesRands}
+                            onChange={(e) => setTenAssignExtraChargesRands(e.target.value)}
+                            className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D] font-mono tabular-nums"
+                          />
+                        </div>
+                      </div>
+
+                      {lseUnitId && (
+                        <label className="flex items-center gap-2 text-[11.5px] text-[#111318] dark:text-[#E5E7EB] pt-0.5">
+                          <input
+                            type="checkbox"
+                            checked={tenGenerateFirstCharge}
+                            onChange={(e) => setTenGenerateFirstCharge(e.target.checked)}
+                          />
+                          <span>{activeStep2Loc.strings.generateFirstChargeLabel}</span>
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 3 — Review & Confirm + Tenant-Facing Localized Preview */}
+                {tenStep === 3 && (
+                  <div className="space-y-3">
+                    {/* Landlord Summary Card */}
+                    <div className="rounded-[16px] bg-[#FFFFFF] dark:bg-[#1E242D] border border-[#E4E9F2] dark:border-[#2B333F] p-3.5 space-y-2 text-[12.5px]">
+                      <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#64748B] dark:text-[#94A3B8]">
+                        Landlord Confirmation Summary
+                      </div>
+                      <div className="grid grid-cols-2 gap-y-1.5 gap-x-3">
+                        <span className="text-[#626A78] dark:text-[#98A1B2]">Tenant</span>
+                        <span className="font-bold text-[#111318] dark:text-white text-right truncate">
+                          {tenFullName}
+                        </span>
+                        <span className="text-[#626A78] dark:text-[#98A1B2]">Communication Language</span>
+                        <span className="font-bold text-[#0145F2] dark:text-[#68A2FF] text-right">
+                          {tenantLangDisplay}
+                        </span>
+                        <span className="text-[#626A78] dark:text-[#98A1B2]">Unit</span>
+                        <span className="font-semibold text-[#111318] dark:text-white text-right">
+                          {chosenUnit ? `${chosenUnit.unitNumber} (${chosenProperty?.name || ''})` : 'Directory only (no unit yet)'}
+                        </span>
+                        {chosenUnit && (
+                          <>
+                            <span className="text-[#626A78] dark:text-[#98A1B2]">Monthly Rent</span>
+                            <span className="font-mono font-bold text-[#111318] dark:text-white text-right">
+                              {formatZAR(rentCentsPreview)}
+                            </span>
+                            <span className="text-[#626A78] dark:text-[#98A1B2]">Deposit</span>
+                            <span className="font-mono font-semibold text-[#111318] dark:text-white text-right">
+                              {formatZAR(depositCentsPreview)}
+                            </span>
+                            <span className="text-[#626A78] dark:text-[#98A1B2]">Payment Due Day</span>
+                            <span className="font-semibold text-[#111318] dark:text-white text-right">
+                              Day {tenAssignDueDay || '1'} of month
+                            </span>
+                            <span className="text-[#626A78] dark:text-[#98A1B2]">Lease Dates</span>
+                            <span className="font-semibold text-[#111318] dark:text-white text-right">
+                              {formatSADate(tenAssignStartDate || todayIso())} →{' '}
+                              {tenAssignEndDate ? formatSADate(tenAssignEndDate) : 'Month-to-month'}
+                            </span>
+                            {openingBalCentsPreview > 0 && (
+                              <>
+                                <span className="text-[#626A78] dark:text-[#98A1B2]">Outstanding Balance</span>
+                                <span className="font-mono font-bold text-[#E5252A] dark:text-[#FF5A5F] text-right">
+                                  {formatZAR(openingBalCentsPreview)}
+                                </span>
+                              </>
+                            )}
+                            {extraChargesCentsPreview > 0 && (
+                              <>
+                                <span className="text-[#626A78] dark:text-[#98A1B2]">Additional Charges</span>
+                                <span className="font-mono font-semibold text-[#111318] dark:text-white text-right">
+                                  {formatZAR(extraChargesCentsPreview)}/mo
+                                </span>
+                              </>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Tenant-Facing Localized Preview Card */}
+                    <div className="rounded-[16px] bg-[#F8FAFC] dark:bg-[#11161F] border border-[#CBD5E1] dark:border-[#334155] p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-[#0145F2] dark:text-[#68A2FF]">
+                          <Globe className="w-3.5 h-3.5" />
+                          <span>Tenant Preview ({tenantLangDisplay})</span>
+                        </div>
+                        {tenCommLang !== 'en' && !tenantLoc.usesEnglishFallback && (
+                          <button
+                            type="button"
+                            onClick={() => setTenPreviewShowEnglish((prev) => !prev)}
+                            className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] underline underline-offset-2"
+                          >
+                            {tenPreviewShowEnglish ? 'Hide English' : 'View English translation'}
+                          </button>
+                        )}
+                      </div>
+
+                      {tenantLoc.verificationNotice && (
+                        <div className="p-2 rounded-[10px] bg-[#FFFBEB] dark:bg-[#78350F]/20 border border-[#FDE68A] dark:border-[#92400E]/50 flex items-start gap-1.5 text-[11px] text-[#92400E] dark:text-[#FDE68A]">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                          <span>{tenantLoc.verificationNotice}</span>
+                        </div>
+                      )}
+
+                      <div dir={tenantLoc.dir} className="space-y-1.5 text-[12px] text-[#111318] dark:text-[#E5E7EB]">
+                        <div className="font-bold">{tenantLoc.strings.tenantPreviewHeading}</div>
+                        <div className="grid grid-cols-2 gap-1 text-[11.5px] bg-[#FFFFFF] dark:bg-[#1E242D] p-2.5 rounded-[10px] border border-[#E2E8F0] dark:border-[#2B333F]">
+                          <span className="text-[#64748B]">{tenantLoc.strings.reviewTenantLabel}:</span>
+                          <span className="font-semibold">{tenFullName}</span>
+                          <span className="text-[#64748B]">{tenantLoc.strings.reviewUnitLabel}:</span>
+                          <span className="font-semibold">
+                            {chosenUnit ? chosenUnit.unitNumber : tenantLoc.strings.noUnitAssignedLabel}
+                          </span>
+                          {chosenUnit && (
+                            <>
+                              <span className="text-[#64748B]">{tenantLoc.strings.reviewMonthlyRentLabel}:</span>
+                              <span className="font-mono font-semibold" dir="ltr">
+                                {formatZAR(rentCentsPreview)}
+                              </span>
+                              <span className="text-[#64748B]">{tenantLoc.strings.reviewDepositLabel}:</span>
+                              <span className="font-mono font-semibold" dir="ltr">
+                                {formatZAR(depositCentsPreview)}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        <p className="text-[11.5px] leading-relaxed pt-1 whitespace-pre-line">
+                          {welcomePreview.localizedBody}
+                        </p>
+                      </div>
+
+                      {tenPreviewShowEnglish && tenCommLang !== 'en' && !tenantLoc.usesEnglishFallback && (
+                        <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#334155] text-[11.5px] text-[#475569] dark:text-[#94A3B8]">
+                          <span className="font-semibold block mb-0.5">English translation:</span>
+                          {welcomePreview.englishBody}
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 )}
               </div>
-
-              {lseUnitId && (
-                <div className="rounded-xl bg-[#E7F0FF]/50 dark:bg-[#132247]/40 border border-[#C6DBFC] dark:border-[#26417A] p-3 space-y-2.5">
-                  <div className="text-[11.5px] font-bold text-[#0145F2] dark:text-[#68A2FF]">
-                    Instant Move-In Terms (Creates Active Tenancy)
-                  </div>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label
-                        htmlFor="qa-ten-rent"
-                        className="block text-[11px] font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
-                      >
-                        Monthly Rent (ZAR)
-                      </label>
-                      <input
-                        id="qa-ten-rent"
-                        type="number"
-                        step="0.01"
-                        value={tenAssignRentRands}
-                        onChange={(e) => setTenAssignRentRands(e.target.value)}
-                        className="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D] font-mono tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="qa-ten-deposit"
-                        className="block text-[11px] font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
-                      >
-                        Deposit Held (ZAR)
-                      </label>
-                      <input
-                        id="qa-ten-deposit"
-                        type="number"
-                        step="0.01"
-                        value={tenAssignDepositRands}
-                        onChange={(e) => setTenAssignDepositRands(e.target.value)}
-                        className="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D] font-mono tabular-nums"
-                      />
-                    </div>
-                  </div>
-                  <label className="flex items-center gap-2 text-[11.5px] text-[#111318] dark:text-[#E5E7EB]">
-                    <input
-                      type="checkbox"
-                      checked={tenGenerateFirstCharge}
-                      onChange={(e) => setTenGenerateFirstCharge(e.target.checked)}
-                    />
-                    Generate current month ({currentPeriodKey()}) rent charge automatically
-                  </label>
-                </div>
-              )}
-
-              <div>
-                <label
-                  htmlFor="qa-ten-phone"
-                  className="block text-[13px] font-bold text-[#111318] dark:text-[#FFFFFF] mb-1.5"
-                >
-                  {t.quickActions.fields.phone}
-                </label>
-                <input
-                  id="qa-ten-phone"
-                  type="tel"
-                  placeholder="+27 71 234 5678"
-                  value={tenPhone}
-                  onChange={(e) => setTenPhone(e.target.value)}
-                  className="w-full min-h-[46px] px-3.5 py-2.5 rounded-[14px] border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#161920] text-[14.5px] font-medium text-[#111318] dark:text-[#FFFFFF] focus:outline-none focus:border-[#0145F2]"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <div>
-                  <label
-                    htmlFor="qa-ten-doc"
-                    className="block text-xs font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1"
-                  >
-                    {t.quickActions.fields.docStatus}
-                  </label>
-                  <select
-                    id="qa-ten-doc"
-                    value={tenDocStatus}
-                    onChange={(e) => setTenDocStatus(e.target.value as DocumentationStatus)}
-                    className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D]"
-                  >
-                    <option value="not-provided">
-                      {t.domainLabels.docStatuses['not-provided']}
-                    </option>
-                    <option value="pending-review">
-                      {t.domainLabels.docStatuses['pending-review']}
-                    </option>
-                    <option value="reviewed-but-unverified">
-                      {t.domainLabels.docStatuses['reviewed-but-unverified']}
-                    </option>
-                    <option value="verified">{t.domainLabels.docStatuses.verified}</option>
-                  </select>
-                </div>
-                <div className="flex flex-wrap items-center gap-3 pt-4">
-                  <label className="flex items-center gap-1.5 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={tenHasSmartphone}
-                      onChange={(e) => setTenHasSmartphone(e.target.checked)}
-                    />
-                    {t.quickActions.fields.smartphone}
-                  </label>
-                  <label className="flex items-center gap-1.5 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={tenHasBank}
-                      onChange={(e) => setTenHasBank(e.target.checked)}
-                    />
-                    {t.quickActions.fields.bank}
-                  </label>
-                </div>
-              </div>
-            </>
-          )}
+            );
+          })()}
 
           {activeTab === 'maintenance' && (
             <>
@@ -1673,89 +2173,144 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             </>
           )}
 
-          {activeTab === 'notice' && (
-            <>
-              <div>
-                <label
-                  htmlFor="qa-not-tenant"
-                  className="block text-xs font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
-                >
-                  {t.quickActions.fields.recipientTenant}
-                </label>
-                <select
-                  id="qa-not-tenant"
-                  value={notTenantId}
-                  onChange={(e) => {
-                    const nextTenantId = e.target.value;
-                    setNotTenantId(nextTenantId);
-                    if (nextTenantId) {
-                      setNotBody(buildReminderMessageForTenant(nextTenantId));
-                    }
-                  }}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D]"
-                >
-                  <option value="">{contextualActions.context.selectTenantPrompt}</option>
-                  {tenants.map((ten) => (
-                    <option key={ten.id} value={ten.id}>
-                      {ten.fullName} ({ten.tenantCode})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+          {activeTab === 'notice' && (() => {
+            const noticeTenant = tenants.find((ten) => ten.id === notTenantId);
+            const noticeRendered = notTenantId
+              ? buildLocalizedReminderForTenant(notTenantId)
+              : null;
+            const noticeLangLabel = noticeTenant
+              ? formatTenantLanguageBadge(
+                  resolveTenantCommunicationLanguage(noticeTenant),
+                  noticeTenant.communicationLanguageCustom
+                )
+              : 'English';
+
+            return (
+              <>
                 <div>
                   <label
-                    htmlFor="qa-not-subj"
+                    htmlFor="qa-not-tenant"
                     className="block text-xs font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
                   >
-                    {t.quickActions.fields.noticeSubject}
-                  </label>
-                  <input
-                    id="qa-not-subj"
-                    type="text"
-                    required
-                    value={notSubject}
-                    onChange={(e) => setNotSubject(e.target.value)}
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="qa-not-channel"
-                    className="block text-xs font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
-                  >
-                    {t.quickActions.fields.deliveryChannel}
+                    {t.quickActions.fields.recipientTenant}
                   </label>
                   <select
-                    id="qa-not-channel"
-                    value={notChannel}
-                    onChange={(e) => setNotChannel(e.target.value as CommunicationChannel)}
+                    id="qa-not-tenant"
+                    value={notTenantId}
+                    onChange={(e) => {
+                      const nextTenantId = e.target.value;
+                      setNotTenantId(nextTenantId);
+                      setNotShowEnglishRef(false);
+                      if (nextTenantId) {
+                        const rendered = buildLocalizedReminderForTenant(nextTenantId);
+                        setNotSubject(rendered.localizedSubject);
+                        setNotBody(rendered.localizedBody);
+                      }
+                    }}
                     className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D]"
                   >
-                    <option value="whatsapp">{t.quickActions.fields.channelWhatsapp}</option>
-                    <option value="sms">{t.quickActions.fields.channelSms}</option>
-                    <option value="in_person">{t.quickActions.fields.channelInPerson}</option>
+                    <option value="">{contextualActions.context.selectTenantPrompt}</option>
+                    {tenants.map((ten) => (
+                      <option key={ten.id} value={ten.id}>
+                        {ten.fullName} ({ten.tenantCode}) ·{' '}
+                        {formatTenantLanguageBadge(
+                          resolveTenantCommunicationLanguage(ten),
+                          ten.communicationLanguageCustom
+                        )}
+                      </option>
+                    ))}
                   </select>
                 </div>
-              </div>
-              <div>
-                <label
-                  htmlFor="qa-not-body"
-                  className="block text-xs font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
-                >
-                  {t.quickActions.fields.noticeMessage}
-                </label>
-                <textarea
-                  id="qa-not-body"
-                  rows={3}
-                  required
-                  value={notBody}
-                  onChange={(e) => setNotBody(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D]"
-                />
-              </div>
-            </>
-          )}
+
+                {noticeTenant && noticeRendered && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap text-[11.5px]">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#0145F2] dark:text-[#68A2FF]">
+                        <Globe className="w-3.5 h-3.5" />
+                        <span>Prepared in tenant&apos;s language: {noticeLangLabel}</span>
+                      </span>
+                      {noticeRendered.language.code !== 'en' && !noticeRendered.usesEnglishFallback && (
+                        <button
+                          type="button"
+                          onClick={() => setNotShowEnglishRef((prev) => !prev)}
+                          className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] underline underline-offset-2"
+                        >
+                          {notShowEnglishRef ? 'Hide English' : 'View English translation'}
+                        </button>
+                      )}
+                    </div>
+                    {noticeRendered.verificationNotice && (
+                      <div className="p-2 rounded-[10px] bg-[#FFFBEB] dark:bg-[#78350F]/20 border border-[#FDE68A] dark:border-[#92400E]/50 flex items-start gap-1.5 text-[11px] text-[#92400E] dark:text-[#FDE68A]">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span>{noticeRendered.verificationNotice}</span>
+                      </div>
+                    )}
+                    {notShowEnglishRef && noticeRendered.language.code !== 'en' && !noticeRendered.usesEnglishFallback && (
+                      <div className="p-2.5 rounded-[10px] bg-[#FFFFFF] dark:bg-[#1E242D] border border-[#E4E9F2] dark:border-[#2B333F] text-[11.5px] text-[#475569] dark:text-[#CBD5E1]">
+                        <div className="font-semibold mb-0.5">English reference:</div>
+                        <div>{noticeRendered.englishBody}</div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="qa-not-subj"
+                      className="block text-xs font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
+                    >
+                      {t.quickActions.fields.noticeSubject}
+                    </label>
+                    <input
+                      id="qa-not-subj"
+                      type="text"
+                      required
+                      dir={noticeRendered?.dir || 'ltr'}
+                      value={notSubject}
+                      onChange={(e) => setNotSubject(e.target.value)}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="qa-not-channel"
+                      className="block text-xs font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
+                    >
+                      {t.quickActions.fields.deliveryChannel}
+                    </label>
+                    <select
+                      id="qa-not-channel"
+                      value={notChannel}
+                      onChange={(e) => setNotChannel(e.target.value as CommunicationChannel)}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D]"
+                    >
+                      <option value="whatsapp">{t.quickActions.fields.channelWhatsapp}</option>
+                      <option value="sms">{t.quickActions.fields.channelSms}</option>
+                      <option value="in_person">{t.quickActions.fields.channelInPerson}</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label
+                    htmlFor="qa-not-body"
+                    className="block text-xs font-semibold text-[#111318] dark:text-[#E5E7EB] mb-1"
+                  >
+                    {t.quickActions.fields.noticeMessage}
+                  </label>
+                  <textarea
+                    id="qa-not-body"
+                    rows={3}
+                    required
+                    dir={noticeRendered?.dir || 'ltr'}
+                    value={notBody}
+                    onChange={(e) => setNotBody(e.target.value)}
+                    className="w-full p-3 rounded-xl border border-[#E4E9F2] dark:border-[#2B333F] bg-[#FFFFFF] dark:bg-[#1E242D]"
+                  />
+                </div>
+              </>
+            );
+          })()}
 
           {activeTab === 'unit' && (
             <>
@@ -2037,22 +2592,58 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             </>
           )}
 
-          <div className="flex items-center gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab(originMenu)}
-              className="flex-1 h-[46px] rounded-[14px] bg-[#E8EFFA] dark:bg-[#262C36] text-[#0145F2] dark:text-[#E5E7EB] text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
-            >
-              {t.common.back}
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex-2 h-[46px] px-5 rounded-[14px] bg-[#0145F2] hover:bg-[#0139C9] text-white text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2] disabled:opacity-60"
-            >
-              {submitting ? t.common.saving : t.common.saveRecord}
-            </button>
-          </div>
+          {activeTab === 'tenant' ? (
+            <div className="flex items-center gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMsg(null);
+                  if (tenStep > 1) {
+                    setTenStep((prev) => (prev === 3 ? 2 : 1));
+                  } else {
+                    setActiveTab(originMenu);
+                  }
+                }}
+                className="flex-1 h-[46px] rounded-[14px] bg-[#E8EFFA] dark:bg-[#262C36] text-[#0145F2] dark:text-[#E5E7EB] text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
+              >
+                {t.common.back}
+              </button>
+              {tenStep < 3 ? (
+                <button
+                  type="button"
+                  onClick={handleTenantStepNext}
+                  className="flex-2 h-[46px] px-5 rounded-[14px] bg-[#0145F2] hover:bg-[#0139C9] text-white text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
+                >
+                  {tenStep === 1 ? 'Next: Rental Details →' : 'Next: Review & Confirm →'}
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="flex-2 h-[46px] px-5 rounded-[14px] bg-[#0145F2] hover:bg-[#0139C9] text-white text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2] disabled:opacity-60"
+                >
+                  {submitting ? t.common.saving : 'Confirm & Save Tenant'}
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab(originMenu)}
+                className="flex-1 h-[46px] rounded-[14px] bg-[#E8EFFA] dark:bg-[#262C36] text-[#0145F2] dark:text-[#E5E7EB] text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
+              >
+                {t.common.back}
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="flex-2 h-[46px] px-5 rounded-[14px] bg-[#0145F2] hover:bg-[#0139C9] text-white text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2] disabled:opacity-60"
+              >
+                {submitting ? t.common.saving : t.common.saveRecord}
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </div>
