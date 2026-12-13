@@ -3,6 +3,8 @@ name: Deploy Akarai to GitHub Pages
 on:
   push:
     branches: ['main']
+  pull_request:
+    branches: ['main']
   workflow_dispatch:
 
 permissions:
@@ -10,12 +12,15 @@ permissions:
   pages: write
   id-token: write
 
+# Serialize production Pages deployments so active syncs are never overlapped or interrupted,
+# while allowing superseded PR verification runs to cancel independently.
 concurrency:
-  group: 'pages'
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pr-verify-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
+    name: Verify & Build Production Bundle
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -39,27 +44,88 @@ jobs:
             npm install --legacy-peer-deps
           fi
 
-      - name: TypeScript validation
+      - name: TypeScript type check
         run: npm run lint
 
+      - name: Automated regression & data-safety tests
+        run: npm test
+
       - name: Build production bundle
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
         run: npm run build
 
+      - name: Validate production artifact, PWA manifest, and security hygiene
+        run: npm run verify:deploy
+
       - name: Setup GitHub Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
 
       - name: Upload dist artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
 
   deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Collect GitHub service status diagnostics on failure
+        if: failure()
+        run: |
+          echo "### GitHub Service Status Snapshot (Deploy Failure Diagnostic)" >> "$GITHUB_STEP_SUMMARY"
+          node -e '
+            (async () => {
+              try {
+                const res = await fetch("https://www.githubstatus.com/api/v2/summary.json");
+                const data = await res.json();
+                console.log("Overall status:", JSON.stringify(data.status));
+                for (const c of (data.components || [])) {
+                  if (["Pages", "Actions", "Webhooks", "Git Operations"].includes(c.name)) {
+                    console.log(`Component ${c.name}: ${c.status}`);
+                  }
+                }
+                const active = data.incidents || [];
+                console.log("Active incidents:", active.length);
+                for (const inc of active) {
+                  console.log(`- [${inc.impact}/${inc.status}] ${inc.name} (${inc.id}) updated ${inc.updated_at}`);
+                }
+              } catch (err) {
+                console.error("Failed to fetch GitHub status:", err);
+              }
+            })();
+          '
+
+  verify-live:
+    name: Verify Live Production Deployment
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    needs: deploy
+    steps:
+      - name: Checkout verification script
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Verify live URL, assets, PWA files, and deployed commit SHA
+        run: |
+          bun scripts/verify-live-deploy.ts \
+            --url "${{ needs.deploy.outputs.page_url }}" \
+            --expected-sha "${{ github.sha }}" \
+            --attempts 6 \
+            --delay-ms 10000

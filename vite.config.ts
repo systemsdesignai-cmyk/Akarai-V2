@@ -19,21 +19,9 @@ export default defineConfig(({ command, isPreview }) => {
         registerType: 'autoUpdate',
         injectRegister: 'auto',
         scope: base,
-        includeAssets: [
-          'akarai-icon-32.png',
-          'akarai-icon-48.png',
-          'akarai-icon-180.png',
-          'akarai-icon-192.png',
-          'akarai-icon-512.png',
-          'akarai-icon-1024.png',
-          'akarai-maskable-192.png',
-          'akarai-maskable-512.png',
-          'akarai-logo-vertical.png',
-          'akarai-logo-horizontal.png',
-          'akarai-symbol.png',
-          'apple-touch-icon.png',
-          'favicon-32x32.png',
-        ],
+        // All PNG/ICO/JPG assets in dist/ are already precached via workbox.globPatterns;
+        // keeping includeAssets empty prevents duplicate entries in dist/sw.js.
+        includeAssets: [],
         manifest: {
           id: base,
           name: 'Akarai',
@@ -121,14 +109,15 @@ export default defineConfig(({ command, isPreview }) => {
         },
       }),
       {
-        name: 'copy-unbundled-src-assets',
+        name: 'prepare-pages-dist-assets',
         apply: 'build',
         closeBundle(error?: Error): void {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const rootDir = import.meta.dirname;
+          const distDir = path.resolve(rootDir, 'dist');
+          const srcAssets = path.resolve(rootDir, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -138,12 +127,28 @@ export default defineConfig(({ command, isPreview }) => {
           if (fs.existsSync(distReferenceUploads)) {
             fs.rmSync(distReferenceUploads, {recursive: true, force: true});
           }
+          if (fs.existsSync(distDir)) {
+            // Explicitly bypass Jekyll processing on GitHub Pages
+            fs.writeFileSync(path.resolve(distDir, '.nojekyll'), '');
+            // Emit deterministic build metadata so post-deploy checks can verify the live commit
+            const buildInfo = {
+              app: 'Akarai',
+              commitSha: process.env.GITHUB_SHA || 'local',
+              refName: process.env.GITHUB_REF_NAME || 'local',
+              basePath: base,
+              builtAt: new Date().toISOString(),
+            };
+            fs.writeFileSync(
+              path.resolve(distDir, 'build-info.json'),
+              JSON.stringify(buildInfo, null, 2) + '\n',
+            );
+          }
         },
       },
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {
