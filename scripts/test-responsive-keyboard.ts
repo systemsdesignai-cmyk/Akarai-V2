@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { classifyViewportTier } from '../src/hooks/useViewportAndKeyboard';
+import { resolveEffectiveViewMode } from '../src/hooks/useViewMode';
 import { KEYBOARD_LANGUAGES } from '../src/keyboard/keyboardData';
 import { TENANT_LANGUAGES } from '../src/i18n/tenantLanguages';
 
@@ -163,6 +164,43 @@ check(
   'AppShell, DSFAB, and QuickAddModal coordinate spacing and hide overlapping chrome on keyboard open',
   shellWired && fabWired && modalWired,
   `shell=${shellWired}, fab=${fabWired}, quickAddModal=${modalWired}`
+);
+
+// 7. Phone-Default View Mode & Reversible Desktop Switcher
+const viewModeAssertions = [
+  resolveEffectiveViewMode(null, 360) === 'phone',
+  resolveEffectiveViewMode(null, 390) === 'phone',
+  resolveEffectiveViewMode(null, 1440) === 'phone',
+  resolveEffectiveViewMode('desktop', 360) === 'phone',
+  resolveEffectiveViewMode('desktop', 390) === 'phone',
+  resolveEffectiveViewMode('desktop', 768) === 'phone',
+  resolveEffectiveViewMode('desktop', 1024) === 'desktop',
+  resolveEffectiveViewMode('desktop', 1440) === 'desktop',
+  resolveEffectiveViewMode('phone', 1440) === 'phone',
+];
+const htmlBootsPhone = indexHtml.includes('data-view-mode="phone"');
+const cssGatesDesktopVariants =
+  indexCss.includes('@custom-variant sm') &&
+  indexCss.includes('@custom-variant md') &&
+  indexCss.includes('@custom-variant lg') &&
+  indexCss.includes('html[data-view-mode="desktop"]');
+const dashboardTsx = readWorkspaceFile('src/pages/DashboardAndOnboarding.tsx');
+const noArtificialStatMinHeight = !dashboardTsx.includes('min-h-[108px]');
+const shellHasViewSwitchers =
+  appShellTsx.includes('Switch to desktop view') &&
+  appShellTsx.includes('Switch to phone view') &&
+  appShellTsx.includes('max-w-[480px]');
+
+check(
+  'Phone view is default on all devices, forced on narrow screens, and reversible on wide screens',
+  viewModeAssertions.every(Boolean) && htmlBootsPhone && shellHasViewSwitchers,
+  `resolverOk=${viewModeAssertions.every(Boolean)}, htmlBootsPhone=${htmlBootsPhone}, switchers=${shellHasViewSwitchers}`
+);
+
+check(
+  'Desktop Tailwind variants are gated on Desktop view and Home stat cards use content-driven height',
+  cssGatesDesktopVariants && noArtificialStatMinHeight,
+  `cssVariantGate=${cssGatesDesktopVariants}, no108pxMinHeight=${noArtificialStatMinHeight}`
 );
 
 // Output Report

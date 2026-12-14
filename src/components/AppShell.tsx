@@ -14,14 +14,17 @@ import {
   Languages,
   LogOut,
   Menu,
+  Monitor,
   Plus,
   Search,
   Shield,
+  Smartphone,
   Users,
   X,
 } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useViewportAndKeyboard } from '../hooks/useViewportAndKeyboard';
+import { useViewMode } from '../hooks/useViewMode';
 import type {
   ApplicationSettings,
   Charge,
@@ -108,6 +111,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   const navigate = useNavigate();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   useViewportAndKeyboard(true);
+  const { isDesktopView, canSwitchView, isWidePhoneFrame, setViewMode } = useViewMode();
   const { currentLanguage, selectLanguage, t, sidebarNav, contextualActions } =
     useLanguagePreference();
 
@@ -622,8 +626,31 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         )}
 
+        {/* Quiet View Mode Switcher inside sidebar/drawer on wide screens */}
+        {canSwitchView && (
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode(isDesktopPersistent ? 'phone' : 'desktop');
+                closeIfDrawer();
+              }}
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-[16px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] flex items-center gap-3 text-[#4B5563] dark:text-[#C4C9D1] hover:border-[#0145F2]/50 hover:text-[#0145F2] dark:hover:text-[#68A2FF] transition-colors"
+            >
+              {isDesktopPersistent ? (
+                <Smartphone className="w-[18px] h-[18px] stroke-[2] shrink-0" />
+              ) : (
+                <Monitor className="w-[18px] h-[18px] stroke-[2] shrink-0" />
+              )}
+              <span className="text-[13.5px] font-semibold tracking-[-0.01em]">
+                {isDesktopPersistent ? 'Switch to phone view' : 'Switch to desktop view'}
+              </span>
+            </button>
+          </div>
+        )}
+
         {/* Log Out Button Card */}
-        <div className="mt-4">
+        <div className="mt-3">
           <button
             type="button"
             onClick={() => {
@@ -652,12 +679,36 @@ export const AppShell: React.FC<AppShellProps> = ({
         {renderSidebarContents(true)}
       </aside>
 
-      {/* Main Responsive Content Pane (Full width on mobile/tablet, fluid workspace beside sidebar on desktop) */}
-      <div className="flex-1 min-w-0 flex flex-col min-h-dvh akarai-main-clearance">
+      {/* Main Responsive Content Pane (Centered fluid <=480px Phone column on wide screens in Phone view; full-width on phones; fluid workspace beside sidebar in Desktop view) */}
+      <div
+        className={`${
+          isWidePhoneFrame
+            ? 'w-full max-w-[480px] mx-auto border-x border-[#DCE3EE] dark:border-[#1E232B] bg-[#EDF1F5] dark:bg-[#000000]'
+            : 'flex-1 min-w-0'
+        } flex flex-col min-h-dvh akarai-main-clearance`}
+      >
+        {/* Quiet wide-screen Phone-view bar (never rendered on phones < 1024px) */}
+        {isWidePhoneFrame && (
+          <div className="no-print flex items-center justify-between gap-2 px-4 py-1.5 border-b border-[#E2E8F0]/90 dark:border-[#1B1F27] bg-[#E8EEF6]/80 dark:bg-[#0B0D10] text-[12px] text-[#5A6270] dark:text-[#8E96A4]">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <Smartphone className="w-3.5 h-3.5 text-[#0145F2] dark:text-[#5CA2FF] shrink-0" />
+              <span>Phone view</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setViewMode('desktop')}
+              className="inline-flex items-center gap-1.5 min-h-[30px] px-2.5 py-0.5 rounded-full font-semibold text-[#111318] dark:text-[#D1D5DB] hover:text-[#0145F2] dark:hover:text-[#68A2FF] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+            >
+              <Monitor className="w-3.5 h-3.5 shrink-0" />
+              <span>Switch to desktop view</span>
+            </button>
+          </div>
+        )}
+
         {/* A. Authoritative Responsive Header */}
         <header className="sticky top-0 z-30 w-full bg-[#EDF1F5]/95 dark:bg-[#000000]/95 backdrop-blur-md border-b border-transparent lg:border-[#E4E9F0]/80 lg:dark:border-[#1E232B] pt-safe">
-          <div className="w-full max-w-[1360px] mx-auto flex items-center justify-between gap-2.5 px-4 sm:px-6 lg:px-8 py-2.5 lg:py-3">
-            {/* Mobile & Tablet Left: Hamburger Menu Button + Akarai Standalone Symbol & Wordmark */}
+          <div className="w-full max-w-[1360px] mx-auto flex items-center justify-between gap-2 px-3.5 min-[375px]:px-4 sm:px-6 lg:px-8 py-2 lg:py-3">
+            {/* Phone Left: Hamburger Menu Button + Akarai Standalone Symbol & Wordmark */}
             <div className="flex items-center gap-2.5 min-w-0 lg:hidden">
               <button
                 type="button"
@@ -675,12 +726,12 @@ export const AppShell: React.FC<AppShellProps> = ({
                 aria-label="Akarai Home"
                 className="flex items-center gap-2 whitespace-nowrap shrink-0 focus:outline-none min-h-[44px]"
               >
-                <LandlordOSLogoSymbol className="w-[34px] h-[34px] shrink-0" />
+                <LandlordOSLogoSymbol className="w-[32px] h-[32px] shrink-0" />
                 <div className="flex flex-col leading-none">
-                  <span className="text-[20px] font-bold tracking-[-0.025em] text-[#0B1B3B] dark:text-[#FFFFFF]">
+                  <span className="text-[19px] min-[375px]:text-[20px] font-bold tracking-[-0.025em] text-[#0B1B3B] dark:text-[#FFFFFF]">
                     Akarai
                   </span>
-                  <span className="text-[10.5px] font-bold tracking-[0.04em] text-[#0145F2] dark:text-[#8EC5FF] mt-[2px]">
+                  <span className="text-[10px] font-bold tracking-[0.04em] text-[#0145F2] dark:text-[#8EC5FF] mt-[2px]">
                     — አካራይ —
                   </span>
                 </div>
@@ -718,6 +769,17 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <Search className="w-[21px] h-[21px] stroke-[2.1]" />
               </button>
 
+              {canSwitchView && isDesktopView && (
+                <button
+                  type="button"
+                  onClick={() => setViewMode('phone')}
+                  className="hidden lg:inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-full bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E4E9F0] dark:border-[#262B31] hover:border-[#0145F2]/50 text-[#4B5563] dark:text-[#C4C9D1] hover:text-[#0145F2] dark:hover:text-[#68A2FF] text-[12.5px] font-semibold transition-colors shrink-0"
+                >
+                  <Smartphone className="w-[15px] h-[15px]" />
+                  <span>Switch to phone view</span>
+                </button>
+              )}
+
               {(activeRole === 'owner' || activeRole === 'manager') && (
                 <button
                   type="button"
@@ -753,7 +815,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       onClick={() => setNotificationsOpen(false)}
                       aria-hidden="true"
                     />
-                    <div className="fixed inset-x-3 top-[calc(68px+env(safe-area-inset-top,0px))] sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[22rem] rounded-[20px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_14px_36px_rgba(17,19,24,0.18)] z-50 overflow-hidden text-[13.5px]">
+                    <div className="fixed inset-x-3 max-w-[456px] mx-auto top-[calc(64px+env(safe-area-inset-top,0px))] sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[22rem] sm:max-w-none rounded-[20px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_14px_36px_rgba(17,19,24,0.18)] z-50 overflow-hidden text-[13.5px]">
                       <div className="px-4 py-3 border-b border-[#E6ECF3] dark:border-[#262B31] flex items-center justify-between">
                         <span className="font-bold text-[15px] text-[#111318] dark:text-[#FFFFFF]">
                           {t.appShell.notificationsTitle} ({totalNotificationsCount})
@@ -875,7 +937,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         )}
 
         {/* Main Adaptive Viewport */}
-        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-1.5 pb-6 min-w-0">
+        <main className="flex-1 w-full max-w-[1360px] mx-auto px-3.5 min-[375px]:px-4 sm:px-6 lg:px-8 pt-1 pb-3 lg:pt-2 lg:pb-6 min-w-0">
           {activeRole === 'unauthenticated' &&
           location.pathname !== '/account' &&
           location.pathname !== '/onboarding' ? (
@@ -920,151 +982,153 @@ export const AppShell: React.FC<AppShellProps> = ({
         </main>
       </div>
 
-      {/* G. Authoritative 4-Item Bottom Navigation Pill Bar (Mobile & Tablet; hides smoothly when keyboard opens; replaced by desktop sidebar at >=1024px) */}
-      <div className="akarai-keyboard-hide no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 px-3 sm:px-6 pb-3 pt-1 pointer-events-none pb-safe">
-        <nav
-          aria-label="Primary bottom navigation"
-          className="pointer-events-auto w-full max-w-[540px] mx-auto rounded-[32px] bg-[#F9FAFC]/95 dark:bg-[#0D0E10]/95 backdrop-blur-md border border-[#E4E9F0] dark:border-[#222428] shadow-[0_6px_24px_rgba(17,19,24,0.08)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.8)] grid grid-cols-4 items-center min-h-[66px] px-2"
-        >
-          <Link
-            to={activeRole === 'tenant' ? '/tenant-portal' : '/'}
-            className={`relative min-h-[58px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
-              isHomeActive
-                ? 'text-[#0145F2]'
-                : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
-            }`}
+      {/* G. Authoritative 4-Item Bottom Navigation Pill Bar (Phone view; hides smoothly when keyboard opens; replaced by desktop sidebar in Desktop view) */}
+      <div className="akarai-keyboard-hide no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 pointer-events-none pb-safe">
+        <div className="w-full max-w-[480px] mx-auto px-2.5 min-[375px]:px-3 pb-2 pt-0.5">
+          <nav
+            aria-label="Primary bottom navigation"
+            className="pointer-events-auto w-full rounded-[26px] bg-[#F9FAFC]/95 dark:bg-[#0D0E10]/95 backdrop-blur-md border border-[#E4E9F0] dark:border-[#222428] shadow-[0_6px_22px_rgba(17,19,24,0.08)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.8)] grid grid-cols-4 items-center min-h-[56px] px-1"
           >
-            {isHomeActive ? (
-              <svg
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                className="w-[22px] h-[22px]"
-                aria-hidden="true"
-              >
-                <path d="M11.33 2.55a1 1 0 0 1 1.34 0l8 7.2A1 1 0 0 1 21 10.5V20a1.5 1.5 0 0 1-1.5 1.5H14v-6a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v6H4.5A1.5 1.5 0 0 1 3 20v-9.5a1 1 0 0 1 .33-.75l8-7.2Z" />
-              </svg>
-            ) : (
-              <Home className="w-[22px] h-[22px] stroke-[2]" />
-            )}
-            <span
-              className={`text-[11px] min-[375px]:text-[12px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
+            <Link
+              to={activeRole === 'tenant' ? '/tenant-portal' : '/'}
+              className={`relative min-h-[52px] h-full flex flex-col items-center justify-center px-0.5 transition-colors ${
                 isHomeActive
-                  ? 'text-[#0145F2] font-semibold'
-                  : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
+                  ? 'text-[#0145F2]'
+                  : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
               }`}
             >
-              {currentLanguage.navLabels.home}
-            </span>
-            {isHomeActive && (
-              <span className="absolute bottom-[3px] w-[42px] h-[3px] rounded-full bg-[#0145F2]" />
-            )}
-          </Link>
-
-          <Link
-            to="/properties"
-            className={`relative min-h-[58px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
-              isPropertiesActive
-                ? 'text-[#0145F2]'
-                : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
-            }`}
-          >
-            <Building2 className="w-[22px] h-[22px] stroke-[2]" />
-            <span
-              className={`text-[11px] min-[375px]:text-[12px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
-                isPropertiesActive
-                  ? 'text-[#0145F2] font-semibold'
-                  : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
-              }`}
-            >
-              {currentLanguage.navLabels.properties}
-            </span>
-            {isPropertiesActive && (
-              <span className="absolute bottom-[3px] w-[52px] h-[3px] rounded-full bg-[#0145F2]" />
-            )}
-          </Link>
-
-          <Link
-            to="/tenants"
-            className={`relative min-h-[58px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
-              isTenantsActive
-                ? 'text-[#0145F2]'
-                : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
-            }`}
-          >
-            <Users className="w-[22px] h-[22px] stroke-[2]" />
-            <span
-              className={`text-[11px] min-[375px]:text-[12px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
-                isTenantsActive
-                  ? 'text-[#0145F2] font-semibold'
-                  : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
-              }`}
-            >
-              {currentLanguage.navLabels.tenants}
-            </span>
-            {isTenantsActive && (
-              <span className="absolute bottom-[3px] w-[48px] h-[3px] rounded-full bg-[#0145F2]" />
-            )}
-          </Link>
-
-          <Link
-            to="/receipts"
-            className={`relative min-h-[58px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
-              isPaymentsActive
-                ? 'text-[#0145F2]'
-                : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
-            }`}
-          >
-            {isPaymentsActive ? (
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                className="w-[22px] h-[22px] text-[#0145F2]"
-                aria-hidden="true"
+              {isHomeActive ? (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  className="w-[20px] h-[20px] shrink-0"
+                  aria-hidden="true"
+                >
+                  <path d="M11.33 2.55a1 1 0 0 1 1.34 0l8 7.2A1 1 0 0 1 21 10.5V20a1.5 1.5 0 0 1-1.5 1.5H14v-6a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v6H4.5A1.5 1.5 0 0 1 3 20v-9.5a1 1 0 0 1 .33-.75l8-7.2Z" />
+                </svg>
+              ) : (
+                <Home className="w-[20px] h-[20px] stroke-[2] shrink-0" />
+              )}
+              <span
+                className={`text-[11px] min-[375px]:text-[11.5px] mt-0.5 tracking-[-0.01em] leading-[1.15] text-center max-w-full overflow-hidden text-ellipsis whitespace-nowrap ${
+                  isHomeActive
+                    ? 'text-[#0145F2] font-semibold'
+                    : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
+                }`}
               >
-                <rect
-                  x="2.5"
-                  y="4.5"
-                  width="19"
-                  height="15"
-                  rx="2.5"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-                <path
-                  d="M2.5 8.5H21.5V10.5H2.5V8.5Z"
-                  fill="currentColor"
-                />
-                <rect
-                  x="5.5"
-                  y="14"
-                  width="4.5"
-                  height="2"
-                  rx="0.8"
-                  fill="currentColor"
-                />
-              </svg>
-            ) : (
-              <CreditCard className="w-[22px] h-[22px] stroke-[2]" />
-            )}
-            <span
-              className={`text-[11px] min-[375px]:text-[12px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
-                isPaymentsActive
-                  ? 'text-[#0145F2] font-semibold'
-                  : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
+                {currentLanguage.navLabels.home}
+              </span>
+              {isHomeActive && (
+                <span className="absolute bottom-[2px] w-[36px] h-[2.5px] rounded-full bg-[#0145F2]" />
+              )}
+            </Link>
+
+            <Link
+              to="/properties"
+              className={`relative min-h-[52px] h-full flex flex-col items-center justify-center px-0.5 transition-colors ${
+                isPropertiesActive
+                  ? 'text-[#0145F2]'
+                  : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
               }`}
             >
-              {currentLanguage.navLabels.payments}
-            </span>
-            {isPaymentsActive && (
-              <span className="absolute bottom-[3px] w-[50px] h-[3px] rounded-full bg-[#0145F2]" />
-            )}
-          </Link>
-        </nav>
+              <Building2 className="w-[20px] h-[20px] stroke-[2] shrink-0" />
+              <span
+                className={`text-[11px] min-[375px]:text-[11.5px] mt-0.5 tracking-[-0.01em] leading-[1.15] text-center max-w-full overflow-hidden text-ellipsis whitespace-nowrap ${
+                  isPropertiesActive
+                    ? 'text-[#0145F2] font-semibold'
+                    : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
+                }`}
+              >
+                {currentLanguage.navLabels.properties}
+              </span>
+              {isPropertiesActive && (
+                <span className="absolute bottom-[2px] w-[44px] h-[2.5px] rounded-full bg-[#0145F2]" />
+              )}
+            </Link>
+
+            <Link
+              to="/tenants"
+              className={`relative min-h-[52px] h-full flex flex-col items-center justify-center px-0.5 transition-colors ${
+                isTenantsActive
+                  ? 'text-[#0145F2]'
+                  : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
+              }`}
+            >
+              <Users className="w-[20px] h-[20px] stroke-[2] shrink-0" />
+              <span
+                className={`text-[11px] min-[375px]:text-[11.5px] mt-0.5 tracking-[-0.01em] leading-[1.15] text-center max-w-full overflow-hidden text-ellipsis whitespace-nowrap ${
+                  isTenantsActive
+                    ? 'text-[#0145F2] font-semibold'
+                    : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
+                }`}
+              >
+                {currentLanguage.navLabels.tenants}
+              </span>
+              {isTenantsActive && (
+                <span className="absolute bottom-[2px] w-[42px] h-[2.5px] rounded-full bg-[#0145F2]" />
+              )}
+            </Link>
+
+            <Link
+              to="/receipts"
+              className={`relative min-h-[52px] h-full flex flex-col items-center justify-center px-0.5 transition-colors ${
+                isPaymentsActive
+                  ? 'text-[#0145F2]'
+                  : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
+              }`}
+            >
+              {isPaymentsActive ? (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="w-[20px] h-[20px] text-[#0145F2] shrink-0"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="2.5"
+                    y="4.5"
+                    width="19"
+                    height="15"
+                    rx="2.5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                  <path
+                    d="M2.5 8.5H21.5V10.5H2.5V8.5Z"
+                    fill="currentColor"
+                  />
+                  <rect
+                    x="5.5"
+                    y="14"
+                    width="4.5"
+                    height="2"
+                    rx="0.8"
+                    fill="currentColor"
+                  />
+                </svg>
+              ) : (
+                <CreditCard className="w-[20px] h-[20px] stroke-[2] shrink-0" />
+              )}
+              <span
+                className={`text-[11px] min-[375px]:text-[11.5px] mt-0.5 tracking-[-0.01em] leading-[1.15] text-center max-w-full overflow-hidden text-ellipsis whitespace-nowrap ${
+                  isPaymentsActive
+                    ? 'text-[#0145F2] font-semibold'
+                    : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
+                }`}
+              >
+                {currentLanguage.navLabels.payments}
+              </span>
+              {isPaymentsActive && (
+                <span className="absolute bottom-[2px] w-[44px] h-[2.5px] rounded-full bg-[#0145F2]" />
+              )}
+            </Link>
+          </nav>
+        </div>
       </div>
 
-      {/* Left-Anchored Slide-In Navigation Drawer (Mobile & Tablet < 1024px) */}
+      {/* Left-Anchored Slide-In Navigation Drawer (Phone view) */}
       <div
-        className={`lg:hidden fixed inset-0 z-50 flex justify-start transition-opacity duration-200 motion-reduce:transition-none ${
+        className={`lg:hidden fixed inset-0 z-50 flex justify-center transition-opacity duration-200 motion-reduce:transition-none ${
           sidebarOpen
             ? 'opacity-100 pointer-events-auto'
             : 'opacity-0 pointer-events-none'
@@ -1077,17 +1141,24 @@ export const AppShell: React.FC<AppShellProps> = ({
           onClick={() => setSidebarOpen(false)}
         />
 
-        {/* Left Drawer Surface */}
-        <aside
-          id="akarai-left-navigation-drawer"
-          aria-label={sidebarNav.aria.navigationDrawerLabel}
-          onClick={(e) => e.stopPropagation()}
-          className={`relative z-10 w-[88vw] max-w-[356px] h-full bg-[#EDF1F5] dark:bg-[#0C0E10] text-[#111318] dark:text-[#FFFFFF] border-r border-[#E6ECF3] dark:border-[#22252A] flex flex-col overflow-y-auto px-4 pt-4 pb-8 pt-safe pb-safe shadow-2xl transform transition-transform duration-200 ease-out motion-reduce:transition-none ${
-            sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        {/* Phone-aligned Drawer Container */}
+        <div
+          className={`relative z-10 w-full h-full flex justify-start overflow-hidden pointer-events-none ${
+            isWidePhoneFrame ? 'max-w-[480px]' : ''
           }`}
         >
-          {renderSidebarContents(false)}
-        </aside>
+          {/* Left Drawer Surface */}
+          <aside
+            id="akarai-left-navigation-drawer"
+            aria-label={sidebarNav.aria.navigationDrawerLabel}
+            onClick={(e) => e.stopPropagation()}
+            className={`pointer-events-auto relative z-10 w-[86%] max-w-[356px] h-full bg-[#EDF1F5] dark:bg-[#0C0E10] text-[#111318] dark:text-[#FFFFFF] border-r border-[#E6ECF3] dark:border-[#22252A] flex flex-col overflow-y-auto px-4 pt-4 pb-8 pt-safe pb-safe shadow-2xl transform transition-transform duration-200 ease-out motion-reduce:transition-none ${
+              sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+            }`}
+          >
+            {renderSidebarContents(false)}
+          </aside>
+        </div>
       </div>
 
       {/* Global Search Modal */}
@@ -1098,7 +1169,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[580px] rounded-[24px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] overflow-hidden shadow-2xl akarai-sheet-enter"
+            className="w-full max-w-[456px] sm:max-w-[580px] rounded-[24px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] overflow-hidden shadow-2xl akarai-sheet-enter"
           >
             <div className="flex items-center gap-3 px-4 py-3 border-b border-[#E6ECF3] dark:border-[#262B31]">
               <Search className="w-[19px] h-[19px] text-[#626A78] dark:text-[#98A1B2] shrink-0" />

@@ -10,10 +10,12 @@ export type ViewportTier =
 
 export interface ViewportSnapshot {
   width: number;
+  effectiveWidth: number;
   height: number;
   visualHeight: number;
   visualOffsetBottom: number;
   tier: ViewportTier;
+  viewMode: 'phone' | 'desktop';
   isMobile: boolean;
   isTablet: boolean;
   isDesktop: boolean;
@@ -47,10 +49,12 @@ function readViewportSnapshot(): ViewportSnapshot {
   if (typeof window === 'undefined') {
     return {
       width: 390,
+      effectiveWidth: 390,
       height: 844,
       visualHeight: 844,
       visualOffsetBottom: 0,
       tier: 'mobile',
+      viewMode: 'phone',
       isMobile: true,
       isTablet: false,
       isDesktop: false,
@@ -69,6 +73,14 @@ function readViewportSnapshot(): ViewportSnapshot {
   const visualOffsetBottom = vv
     ? Math.max(0, Math.round(height - (vv.height + visualOffsetTop)))
     : 0;
+
+  const docViewMode =
+    typeof document !== 'undefined' &&
+    document.documentElement.dataset.viewMode === 'desktop' &&
+    width >= 1024
+      ? 'desktop'
+      : 'phone';
+  const effectiveWidth = docViewMode === 'phone' ? Math.min(width, 480) : width;
 
   const isCoarsePointer = detectCoarsePointer();
   const tier = classifyViewportTier(width);
@@ -96,10 +108,12 @@ function readViewportSnapshot(): ViewportSnapshot {
 
   return {
     width,
+    effectiveWidth,
     height,
     visualHeight,
     visualOffsetBottom,
     tier,
+    viewMode: docViewMode,
     isMobile,
     isTablet,
     isDesktop,

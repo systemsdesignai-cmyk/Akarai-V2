@@ -8,6 +8,7 @@ import {
   type TenantCommunicationLanguageCode,
 } from '../i18n/tenantLanguages';
 import { useViewportAndKeyboard } from '../hooks/useViewportAndKeyboard';
+import { useViewMode } from '../hooks/useViewMode';
 
 interface TenantLanguageSelectorProps {
   value: TenantCommunicationLanguageCode;
@@ -29,6 +30,7 @@ export const TenantLanguageSelector: React.FC<TenantLanguageSelectorProps> = ({
   id,
 }) => {
   const viewport = useViewportAndKeyboard(false);
+  const { isPhoneView } = useViewMode();
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [openUpward, setOpenUpward] = useState(false);
@@ -36,7 +38,7 @@ export const TenantLanguageSelector: React.FC<TenantLanguageSelectorProps> = ({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const isMobileSheet = viewport.isMobile;
+  const isMobileSheet = isPhoneView || viewport.isMobile;
   const selectedDef = useMemo(() => getTenantLanguageDefinition(value), [value]);
   const filteredLanguages = useMemo(() => searchTenantLanguages(searchQuery), [searchQuery]);
 
@@ -152,7 +154,7 @@ export const TenantLanguageSelector: React.FC<TenantLanguageSelectorProps> = ({
                   'calc(var(--akarai-vvh, 100dvh) - var(--akarai-keyboard-height, 0px) - 24px)',
               }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full rounded-t-[24px] bg-[#FFFFFF] dark:bg-[#131720] border-t border-[#E2E8F0] dark:border-[#2A3242] shadow-[0_-12px_36px_rgba(15,23,42,0.28)] flex flex-col overflow-hidden akarai-sheet-enter pb-safe"
+              className="w-full max-w-[480px] rounded-t-[24px] bg-[#FFFFFF] dark:bg-[#131720] border-t border-x border-[#E2E8F0] dark:border-[#2A3242] shadow-[0_-12px_36px_rgba(15,23,42,0.28)] flex flex-col overflow-hidden akarai-sheet-enter pb-safe"
             >
               {/* Drag Handle */}
               <div className="w-[42px] h-[4px] rounded-full bg-[#CBD5E1] dark:bg-[#475569] mx-auto mt-3 mb-1 shrink-0" />

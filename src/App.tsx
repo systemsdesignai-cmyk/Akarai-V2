@@ -8,6 +8,7 @@ import { QuickAddModal, type QuickAddPrefill, type QuickAddTab } from './compone
 import { AkaraiKeyboard } from './keyboard/AkaraiKeyboard';
 import { resolveAssetUrl } from './utils/assetUrl';
 import { LaunchExperienceGate } from './components/cinematic/LaunchExperienceGate';
+import { ViewModeProvider } from './hooks/useViewMode';
 import {
   DashboardScreen,
   SignInAccountStateScreen,
@@ -226,8 +227,9 @@ export default function App() {
 
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <LaunchExperienceGate />
-      <AppShell
+      <ViewModeProvider>
+        <LaunchExperienceGate />
+        <AppShell
         settings={settings}
         properties={properties}
         units={units}
@@ -634,6 +636,7 @@ export default function App() {
 
         <AkaraiKeyboard onNotify={handleNotify} />
       </AppShell>
+      </ViewModeProvider>
     </BrowserRouter>
   );
 }

@@ -2,6 +2,52 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Tie viewport-based tablet/desktop responsive utilities strictly to Desktop view
+ * so sm:, md:, lg:, xl:, and 2xl: classes can NEVER leak into Phone view on wide screens.
+ * Narrow phone breakpoints (e.g. min-[360px]:, min-[375px]:, min-[400px]:) remain active
+ * inside Phone view because they describe phone column widths (< 480px).
+ */
+@custom-variant sm {
+  @media (width >= 40rem) {
+    :where(html[data-view-mode="desktop"]) & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant md {
+  @media (width >= 48rem) {
+    :where(html[data-view-mode="desktop"]) & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant lg {
+  @media (width >= 64rem) {
+    :where(html[data-view-mode="desktop"]) & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant xl {
+  @media (width >= 80rem) {
+    :where(html[data-view-mode="desktop"]) & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant 2xl {
+  @media (width >= 96rem) {
+    :where(html[data-view-mode="desktop"]) & {
+      @slot;
+    }
+  }
+}
+
 :root {
   --akarai-blue: #0145F2;
   --akarai-blue-hover: #0039CC;
@@ -12,23 +58,31 @@
 
   /* Mobile-first responsive layout & viewport coordination tokens */
   --akarai-gutter: 16px;
-  --akarai-card-pad: 16px;
-  --akarai-touch-min: 44px;
-  --akarai-bottom-nav-h: 84px;
+  --akarai-card-pad: 14px;
+  --akarai-touch-min: 48px;
+  --akarai-phone-max-w: 480px;
+  --akarai-bottom-nav-h: 66px;
+  --akarai-fab-right: 16px;
+  --akarai-fab-bottom: calc(var(--akarai-bottom-nav-h, 66px) + env(safe-area-inset-bottom, 0px) + 10px);
   --akarai-keyboard-height: 0px;
   --akarai-vvh: 100dvh;
   --akarai-vv-bottom: 0px;
 }
 
+/* Wide-screen centered Phone view anchoring for floating chrome */
+html[data-wide-phone="true"] {
+  --akarai-fab-right: max(16px, calc(50% - 240px + 16px));
+}
+
 @media (min-width: 640px) {
-  :root {
+  html[data-view-mode="desktop"] {
     --akarai-gutter: 24px;
     --akarai-card-pad: 20px;
   }
 }
 
 @media (min-width: 1024px) {
-  :root {
+  html[data-view-mode="desktop"] {
     --akarai-gutter: 32px;
     --akarai-bottom-nav-h: 0px;
   }
@@ -58,7 +112,7 @@ body {
 }
 
 @media (min-width: 1024px) {
-  body {
+  html[data-view-mode="desktop"] body {
     font-size: 14.5px;
   }
 }
@@ -74,7 +128,7 @@ html.dark body {
   max-width: 100%;
 }
 
-/* Mobile form-control legibility & anti-auto-zoom floor (iOS Safari / Android Chrome) */
+/* Mobile & Phone-view form-control legibility & anti-auto-zoom floor (>= 16px) */
 @media (max-width: 767px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   select,
@@ -82,6 +136,13 @@ html.dark body {
     font-size: max(16px, 1rem);
     line-height: 1.4;
   }
+}
+
+html[data-view-mode="phone"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+html[data-view-mode="phone"] select,
+html[data-view-mode="phone"] textarea {
+  font-size: max(16px, 1rem);
+  line-height: 1.4;
 }
 
 /* Safe area utility padding for installed iOS/Android PWAs */
@@ -117,13 +178,13 @@ body[data-native-keyboard-open="true"] .akarai-keyboard-hide {
   pointer-events: none !important;
 }
 
-/* Dynamic main content bottom clearance so the last item is always reachable above nav & keyboard */
+/* Dynamic main content bottom clearance reserving only the space bottom nav + keyboard + safe area need */
 .akarai-main-clearance {
-  padding-bottom: calc(var(--akarai-bottom-nav-h, 84px) + var(--akarai-keyboard-height, 0px) + env(safe-area-inset-bottom, 0px) + 20px);
+  padding-bottom: calc(var(--akarai-bottom-nav-h, 66px) + var(--akarai-keyboard-height, 0px) + env(safe-area-inset-bottom, 0px) + 12px);
 }
 
 @media (min-width: 1024px) {
-  .akarai-main-clearance {
+  html[data-view-mode="desktop"] .akarai-main-clearance {
     padding-bottom: calc(var(--akarai-keyboard-height, 0px) + 40px);
   }
 }

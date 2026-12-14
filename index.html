@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-ZA" class="dark">
+<html lang="en-ZA" class="dark" data-view-mode="phone">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -55,7 +55,17 @@
           } else {
             document.documentElement.classList.remove('dark');
           }
-        } catch (e) {}
+
+          var savedView = localStorage.getItem('akarai_view_mode_v1');
+          var isWide = window.innerWidth >= 1024;
+          var effectiveView = savedView === 'desktop' && isWide ? 'desktop' : 'phone';
+          document.documentElement.dataset.viewMode = effectiveView;
+          document.documentElement.dataset.widePhone =
+            effectiveView === 'phone' && isWide ? 'true' : 'false';
+        } catch (e) {
+          document.documentElement.dataset.viewMode = 'phone';
+          document.documentElement.dataset.widePhone = 'false';
+        }
       })();
     </script>
   </head>

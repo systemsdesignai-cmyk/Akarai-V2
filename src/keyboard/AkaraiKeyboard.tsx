@@ -60,6 +60,7 @@ import {
 } from './textEditingEngine';
 import { useLanguagePreference } from '../components/DesignSystem';
 import { useViewportAndKeyboard } from '../hooks/useViewportAndKeyboard';
+import { useViewMode } from '../hooks/useViewMode';
 
 type KeyboardPanelMode = 'keys' | 'clipboard' | 'settings';
 
@@ -98,6 +99,7 @@ export const AkaraiKeyboard: React.FC<{
 }> = ({ onNotify }) => {
   const { t } = useLanguagePreference();
   const viewport = useViewportAndKeyboard(false);
+  const { isWidePhoneFrame } = useViewMode();
   const isDesktopPhysicalKeyboard = viewport.isDesktop && !viewport.isCoarsePointer;
   const isDesktopPhysicalKeyboardRef = useRef(isDesktopPhysicalKeyboard);
   isDesktopPhysicalKeyboardRef.current = isDesktopPhysicalKeyboard;
@@ -690,20 +692,26 @@ export const AkaraiKeyboard: React.FC<{
       <div
         ref={keyboardContainerRef}
         style={{ bottom: 'calc(var(--akarai-vv-bottom, 0px) + 12px)' }}
-        className="no-print fixed left-4 sm:left-6 lg:left-[304px] xl:left-[320px] z-[65] pointer-events-none flex justify-start"
+        className={
+          isWidePhoneFrame
+            ? 'no-print fixed left-0 right-0 z-[65] pointer-events-none flex justify-center'
+            : 'no-print fixed left-4 sm:left-6 lg:left-[304px] xl:left-[320px] z-[65] pointer-events-none flex justify-start'
+        }
       >
-        <button
-          type="button"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={handleSwitchToAkaraiKeyboard}
-          className="pointer-events-auto min-h-[44px] px-4 rounded-full bg-[#FFFFFF]/95 dark:bg-[#161920]/95 backdrop-blur-md border border-[#0145F2] text-[#0145F2] dark:text-[#68A2FF] shadow-[0_6px_20px_rgba(1,69,242,0.22)] flex items-center gap-2 text-[13px] font-bold transition-transform active:scale-95"
-        >
-          <KeyboardIcon className="w-4 h-4 stroke-[2.2]" />
-          <span>
-            {isDesktopPhysicalKeyboard ? 'Multilingual Keyboard' : 'In-App Keyboard'} (
-            {KEYBOARD_LANGUAGES.find((l) => l.id === prefs.activeLanguage)?.shortLabel || 'EN'})
-          </span>
-        </button>
+        <div className={isWidePhoneFrame ? 'w-full max-w-[480px] px-4 flex justify-start' : ''}>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleSwitchToAkaraiKeyboard}
+            className="pointer-events-auto min-h-[44px] px-4 rounded-full bg-[#FFFFFF]/95 dark:bg-[#161920]/95 backdrop-blur-md border border-[#0145F2] text-[#0145F2] dark:text-[#68A2FF] shadow-[0_6px_20px_rgba(1,69,242,0.22)] flex items-center gap-2 text-[13px] font-bold transition-transform active:scale-95"
+          >
+            <KeyboardIcon className="w-4 h-4 stroke-[2.2]" />
+            <span>
+              {isDesktopPhysicalKeyboard ? 'Multilingual Keyboard' : 'In-App Keyboard'} (
+              {KEYBOARD_LANGUAGES.find((l) => l.id === prefs.activeLanguage)?.shortLabel || 'EN'})
+            </span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -912,7 +920,9 @@ export const AkaraiKeyboard: React.FC<{
     >
       <div
         ref={keyboardDockRef}
-        className="relative pointer-events-auto w-full lg:max-w-[680px] rounded-t-[20px] lg:rounded-t-[24px] bg-[#EDF1F6] dark:bg-[#0E1014] border-t lg:border-x border-[#DCE3EE] dark:border-[#232832] shadow-[0_-10px_32px_rgba(17,19,24,0.18)] dark:shadow-[0_-12px_36px_rgba(0,0,0,0.88)] px-1.5 min-[375px]:px-2 sm:px-3.5 pt-2 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] px-safe transition-colors select-none akarai-sheet-enter"
+        className={`relative pointer-events-auto ${
+          isWidePhoneFrame ? 'w-full max-w-[480px] border-x' : 'w-full lg:max-w-[680px]'
+        } rounded-t-[20px] lg:rounded-t-[24px] bg-[#EDF1F6] dark:bg-[#0E1014] border-t lg:border-x border-[#DCE3EE] dark:border-[#232832] shadow-[0_-10px_32px_rgba(17,19,24,0.18)] dark:shadow-[0_-12px_36px_rgba(0,0,0,0.88)] px-1.5 min-[375px]:px-2 sm:px-3.5 pt-2 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] px-safe transition-colors select-none akarai-sheet-enter`}
       >
         {/* Key press preview floating indicator anchored cleanly above keyboard dock */}
         {previewKeyLabel && (

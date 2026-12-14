@@ -613,7 +613,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Receipt Ready"
-          className="w-full sm:max-w-[500px] rounded-t-[28px] sm:rounded-[28px] bg-[#F7F9FD] dark:bg-[#171C23] border-t sm:border border-[#E4E9F2] dark:border-[#272E38] px-5 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto"
+          className="w-full max-w-[480px] sm:max-w-[500px] rounded-t-[28px] sm:rounded-[28px] bg-[#F7F9FD] dark:bg-[#171C23] border-t border-x sm:border border-[#E4E9F2] dark:border-[#272E38] px-5 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="sm:hidden w-[42px] h-[4px] rounded-full bg-[#94A3B8]/80 dark:bg-[#525B68] mx-auto" />
@@ -768,7 +768,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label={contextualMenuConfig.menuTitle}
-          className="w-full sm:max-w-[520px] rounded-t-[28px] sm:rounded-[28px] bg-[#F7F9FD] dark:bg-[#171C23] border-t sm:border border-[#E4E9F2] dark:border-[#272E38] px-4 sm:px-5 pt-3 sm:pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 shadow-[0_-8px_30px_rgba(0,0,0,0.18)] dark:shadow-[0_-10px_36px_rgba(0,0,0,0.75)] transition-transform duration-200 ease-out motion-reduce:transition-none"
+          className="w-full max-w-[480px] sm:max-w-[520px] rounded-t-[28px] sm:rounded-[28px] bg-[#F7F9FD] dark:bg-[#171C23] border-t border-x sm:border border-[#E4E9F2] dark:border-[#272E38] px-4 sm:px-5 pt-3 sm:pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 shadow-[0_-8px_30px_rgba(0,0,0,0.18)] dark:shadow-[0_-10px_36px_rgba(0,0,0,0.75)] transition-transform duration-200 ease-out motion-reduce:transition-none"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Top Drag Handle (mobile sheet) */}
@@ -1121,7 +1121,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={contextualMenuConfig.menuTitle}
-        className="w-full sm:max-w-[580px] rounded-t-[28px] sm:rounded-[28px] bg-[#F6F8FC] dark:bg-[#171C23] border-t sm:border border-[#E4E9F2] dark:border-[#272E38] max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl akarai-sheet-enter"
+        className="w-full max-w-[480px] sm:max-w-[580px] rounded-t-[28px] sm:rounded-[28px] bg-[#F6F8FC] dark:bg-[#171C23] border-t border-x sm:border border-[#E4E9F2] dark:border-[#272E38] max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl akarai-sheet-enter"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sm:hidden w-[42px] h-[4px] rounded-full bg-[#94A3B8]/80 dark:bg-[#525B68] mx-auto mt-3 shrink-0" />

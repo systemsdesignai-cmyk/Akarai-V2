@@ -450,7 +450,7 @@ export const DSButton: React.FC<
       ? 'min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-[13.5px] sm:text-[13px]'
       : size === 'lg'
       ? 'min-h-[50px] sm:min-h-[48px] px-5 py-2.5 text-[15.5px] sm:text-[14.5px]'
-      : 'min-h-[46px] sm:min-h-[44px] px-4 py-2 text-[14.5px] sm:text-[14px]';
+      : 'min-h-[48px] sm:min-h-[44px] px-4 py-2 text-[14.5px] sm:text-[14px]';
 
   const variantClass =
     variant === 'primary'
@@ -783,8 +783,8 @@ export const DSFAB: React.FC<{
     onClick={onClick}
     aria-label={ariaLabel}
     title={ariaLabel}
-    className="akarai-keyboard-hide no-print fixed right-4 bottom-[calc(88px+env(safe-area-inset-bottom,0px))] sm:right-6 lg:right-8 lg:bottom-8 z-30 w-[56px] h-[56px] rounded-full bg-[#0145F2] hover:bg-[#0039CC] active:scale-95 text-[#FFFFFF] shadow-[0_8px_22px_rgba(1,69,242,0.42)] flex items-center justify-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0145F2]"
+    className="akarai-keyboard-hide no-print fixed right-[var(--akarai-fab-right,16px)] bottom-[var(--akarai-fab-bottom,76px)] lg:right-8 lg:bottom-8 z-30 w-[52px] h-[52px] lg:w-[56px] lg:h-[56px] rounded-full bg-[#0145F2] hover:bg-[#0039CC] active:scale-95 text-[#FFFFFF] shadow-[0_8px_22px_rgba(1,69,242,0.42)] flex items-center justify-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0145F2]"
   >
-    <Plus className="w-7 h-7 stroke-[2.25]" />
+    <Plus className="w-[26px] h-[26px] lg:w-7 lg:h-7 stroke-[2.25]" />
   </button>
 );
