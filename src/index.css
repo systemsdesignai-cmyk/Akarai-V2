@@ -1,68 +1,96 @@
 @import "tailwindcss";
+
 @custom-variant dark (&:where(.dark, .dark *));
 
-@layer base {
+:root {
+  --akarai-blue: #0145F2;
+  --akarai-blue-hover: #0039CC;
+  --akarai-bg-light: #EDF1F5;
+  --akarai-surface-light: #FFFFFF;
+  --akarai-bg-dark: #000000;
+  --akarai-surface-dark: #15181C;
+
+  /* Mobile-first responsive layout & viewport coordination tokens */
+  --akarai-gutter: 16px;
+  --akarai-card-pad: 16px;
+  --akarai-touch-min: 44px;
+  --akarai-bottom-nav-h: 84px;
+  --akarai-keyboard-height: 0px;
+  --akarai-vvh: 100dvh;
+  --akarai-vv-bottom: 0px;
+}
+
+@media (min-width: 640px) {
   :root {
-    --brand-blue: #0145F2;
-    --brand-blue-light: #E7F0FF;
-    --bg-light: #EDF1F5;
-    --surface-light: #F5F7FA;
-    --card-light: #FFFFFF;
-    --border-light: #E4E9F0;
-    --text-light: #111318;
-    --text-secondary-light: #5A606D;
-    --icon-box-light: #CCE0FC;
-    --badge-occupied-bg-light: #D6E5FA;
-    --badge-occupied-text-light: #0145F2;
-    --badge-overdue-bg-light: #FFE8F8;
-    --badge-overdue-text-light: #E5252A;
-    --bg-dark: #000000;
-    --surface-dark: #111113;
-    --surface-dark-elevated: #1C1C1E;
-    --border-dark: #262B31;
-    --text-dark: #FFFFFF;
-    --text-secondary-dark: #A1A1AA;
-    --icon-box-dark: #042D7D;
-    --badge-occupied-bg-dark: #072156;
-    --badge-occupied-text-dark: #DCE8FF;
-    --badge-overdue-bg-dark: #531618;
-    --badge-overdue-text-dark: #FFD8D8;
-    --font-sans: 'Inter', 'Noto Sans Ethiopic', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Plus Jakarta Sans', system-ui, sans-serif;
-    --font-display: 'Sora', 'Inter', 'Noto Sans Ethiopic', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: 'SF Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --akarai-gutter: 24px;
+    --akarai-card-pad: 20px;
   }
+}
 
-  html,
+@media (min-width: 1024px) {
+  :root {
+    --akarai-gutter: 32px;
+    --akarai-bottom-nav-h: 0px;
+  }
+}
+
+html {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  width: 100%;
+}
+
+body {
+  background-color: #EDF1F5;
+  color: #111318;
+  font-size: 15px;
+  line-height: 1.45;
+  min-height: 100dvh;
+  margin: 0;
+  width: 100%;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 1024px) {
   body {
-    min-height: 100dvh;
-    width: 100%;
-    overflow-x: clip;
+    font-size: 14.5px;
   }
+}
 
-  #root {
-    min-height: 100dvh;
-    width: 100%;
-  }
+html.dark body {
+  background-color: #000000;
+  color: #FFFFFF;
+}
 
-  body {
-    font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
-  }
+#root {
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 100%;
+}
 
-  .font-mono, .tabular-nums {
-    font-variant-numeric: tabular-nums;
+/* Mobile form-control legibility & anti-auto-zoom floor (iOS Safari / Android Chrome) */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+    line-height: 1.4;
   }
+}
+
+/* Safe area utility padding for installed iOS/Android PWAs */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
-}
-
-.pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .px-safe {
@@ -70,19 +98,102 @@
   padding-right: env(safe-area-inset-right, 0px);
 }
 
+/* Smooth momentum scroll containers without accidental horizontal drift */
+.akarai-scroll-y {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Keyboard-aware chrome coordination: hide bottom nav & FAB smoothly while any keyboard is open */
+.akarai-keyboard-hide {
+  transition: transform 180ms ease-out, opacity 160ms ease-out;
+}
+
+body[data-akarai-keyboard-open="true"] .akarai-keyboard-hide,
+body[data-native-keyboard-open="true"] .akarai-keyboard-hide {
+  transform: translateY(140%);
+  opacity: 0;
+  pointer-events: none !important;
+}
+
+/* Dynamic main content bottom clearance so the last item is always reachable above nav & keyboard */
+.akarai-main-clearance {
+  padding-bottom: calc(var(--akarai-bottom-nav-h, 84px) + var(--akarai-keyboard-height, 0px) + env(safe-area-inset-bottom, 0px) + 20px);
+}
+
+@media (min-width: 1024px) {
+  .akarai-main-clearance {
+    padding-bottom: calc(var(--akarai-keyboard-height, 0px) + 40px);
+  }
+}
+
+/* Modal / sheet scroll area clearance when the in-app multilingual keyboard opens */
+.akarai-modal-keyboard-pad {
+  padding-bottom: calc(1rem + var(--akarai-keyboard-height, 0px) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Keep tabular numerals crisp across all financial KPI cards and tables */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth keyboard & sheet transitions */
+@keyframes akarai-sheet-up {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.akarai-sheet-enter {
+  animation: akarai-sheet-up 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Hide scrollbars on horizontal filter pill strips cleanly while keeping swipe scroll */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
+/* Respect accessibility reduced-motion preference globally */
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
+  html {
+    scroll-behavior: auto;
+  }
+  .akarai-keyboard-hide,
+  .akarai-sheet-enter,
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  }
+}
+
+/* Native print styling for Receipts & Statements */
+@media print {
+  header,
+  nav,
+  aside,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: 100% !important;
   }
 }

@@ -275,26 +275,26 @@ export const RentLedgerScreen: React.FC<{
             </div>
             <Link
               to="/payments/new"
-              className="sm:hidden min-h-[40px] px-3 rounded-full bg-[#D9F7E4] dark:bg-[#0D3820] text-[#059D23] dark:text-[#2CE058] text-[12px] font-semibold inline-flex items-center gap-1 shrink-0"
+              className="sm:hidden min-h-[44px] px-3.5 rounded-full bg-[#D9F7E4] dark:bg-[#0D3820] text-[#059D23] dark:text-[#2CE058] text-[13px] font-semibold inline-flex items-center gap-1 shrink-0"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4" />
               Log Pay
             </Link>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
             <input
               type="month"
               value={genPeriodMonth}
               onChange={(e) => setGenPeriodMonth(e.target.value)}
-              className="min-h-[44px] px-3 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1E222A] text-[12.5px] font-mono text-[#111318] dark:text-white"
+              className="min-h-[46px] px-3.5 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1E222A] text-[15px] md:text-[13.5px] font-mono text-[#111318] dark:text-white"
               aria-label={t.payments.colPeriodKey}
             />
             <button
               type="button"
               disabled={submitting}
               onClick={handleBatchGenerateCharges}
-              className="flex-1 min-h-[44px] px-4 rounded-[14px] bg-[#0145F2] hover:bg-[#0039CC] text-white text-[13px] font-semibold disabled:opacity-60 transition-colors"
+              className="flex-1 min-h-[46px] px-4 rounded-[14px] bg-[#0145F2] hover:bg-[#0039CC] text-white text-[14px] font-semibold disabled:opacity-60 transition-colors"
             >
               {submitting
                 ? t.common.saving
@@ -305,13 +305,13 @@ export const RentLedgerScreen: React.FC<{
 
         {/* Tenancy Filter Selector Card */}
         <div className="lg:col-span-5 rounded-[20px] p-4 bg-[#FFFFFF] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] flex flex-col justify-between gap-2.5">
-          <div className="text-[12px] font-bold uppercase tracking-wider text-[#626A78] dark:text-[#98A1B2]">
+          <div className="text-[12.5px] font-bold uppercase tracking-wider text-[#626A78] dark:text-[#98A1B2]">
             Filter Ledger by Tenancy
           </div>
           <select
             value={selectedTenancyId}
             onChange={(e) => setSelectedTenancyId(e.target.value)}
-            className="w-full min-h-[44px] px-3.5 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1E222A] text-[13px] font-semibold text-[#111318] dark:text-white"
+            className="w-full min-h-[46px] px-3.5 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1E222A] text-[15px] md:text-[13.5px] font-semibold text-[#111318] dark:text-white"
           >
             <option value="all">
               {t.payments.allActiveTenancies} ({tenancies.length})
@@ -415,9 +415,9 @@ export const RentLedgerScreen: React.FC<{
                           payments: tenancyPayments,
                         })
                       }
-                      className="min-h-[36px] px-3 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#5CA2FF] text-[11.5px] font-semibold inline-flex items-center gap-1 shrink-0"
+                      className="min-h-[44px] px-3.5 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#5CA2FF] text-[13px] font-semibold inline-flex items-center gap-1.5 shrink-0"
                     >
-                      <Download className="w-3.5 h-3.5" />
+                      <Download className="w-4 h-4" />
                       {t.payments.statementBtn}
                     </button>
                   </div>
@@ -1629,13 +1629,13 @@ export const ReceiptsScreen: React.FC<{
           <button
             type="button"
             onClick={() => setActiveTab('received')}
-            className="rounded-[20px] py-3 px-2.5 bg-[#F9FBFE] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] flex flex-col items-center justify-center text-center min-h-[94px] transition-transform active:scale-[0.99] hover:border-[#12A138]/40"
+            className="rounded-[20px] py-3.5 px-2.5 bg-[#F9FBFE] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] flex flex-col items-center justify-center text-center min-h-[100px] transition-transform active:scale-[0.99] hover:border-[#12A138]/40"
           >
             <CheckCircle2 className="w-[22px] h-[22px] text-[#12A138] dark:text-[#25D35A] stroke-[2] shrink-0" />
-            <div className="text-[16.5px] sm:text-[18px] leading-tight font-bold tabular-nums tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
+            <div className="text-[17px] sm:text-[18px] leading-tight font-bold tabular-nums tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
               {formatRandWhole(liveCollectedCents)}
             </div>
-            <div className="text-[12px] text-[#374151] dark:text-[#C4C9D1] mt-0.5 font-normal">
+            <div className="text-[12.5px] text-[#374151] dark:text-[#C4C9D1] mt-0.5 font-normal">
               {t.payments.receivedLabel}
             </div>
           </button>
@@ -1643,13 +1643,13 @@ export const ReceiptsScreen: React.FC<{
           <button
             type="button"
             onClick={() => setActiveTab('pending')}
-            className="rounded-[20px] py-3 px-2.5 bg-[#F9FBFE] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] flex flex-col items-center justify-center text-center min-h-[94px] transition-transform active:scale-[0.99] hover:border-[#0145F2]/40"
+            className="rounded-[20px] py-3.5 px-2.5 bg-[#F9FBFE] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] flex flex-col items-center justify-center text-center min-h-[100px] transition-transform active:scale-[0.99] hover:border-[#0145F2]/40"
           >
             <Clock className="w-[22px] h-[22px] text-[#0145F2] dark:text-[#1D7AFC] stroke-[2] shrink-0" />
-            <div className="text-[16.5px] sm:text-[18px] leading-tight font-bold tabular-nums tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
+            <div className="text-[17px] sm:text-[18px] leading-tight font-bold tabular-nums tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
               {formatRandWhole(livePendingCents)}
             </div>
-            <div className="text-[12px] text-[#374151] dark:text-[#C4C9D1] mt-0.5 font-normal">
+            <div className="text-[12.5px] text-[#374151] dark:text-[#C4C9D1] mt-0.5 font-normal">
               {t.payments.pendingLabel}
             </div>
           </button>
@@ -1657,7 +1657,7 @@ export const ReceiptsScreen: React.FC<{
           <button
             type="button"
             onClick={() => setActiveTab('overdue')}
-            className={`rounded-[20px] py-3 px-2.5 border flex flex-col items-center justify-center text-center min-h-[94px] transition-transform active:scale-[0.99] ${
+            className={`rounded-[20px] py-3.5 px-2.5 border flex flex-col items-center justify-center text-center min-h-[100px] transition-transform active:scale-[0.99] ${
               liveOverdueCents > 0
                 ? 'bg-[#FFEEF0] dark:bg-[#2A171B] border-[#FAD6DA] dark:border-[#462127]'
                 : 'bg-[#F9FBFE] dark:bg-[#15181C] border-[#E6ECF3] dark:border-[#262B31]'
@@ -1670,11 +1670,11 @@ export const ReceiptsScreen: React.FC<{
                   : 'text-[#6B7280] dark:text-[#9CA3AF]'
               }`}
             />
-            <div className="text-[16.5px] sm:text-[18px] leading-tight font-bold tabular-nums tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
+            <div className="text-[17px] sm:text-[18px] leading-tight font-bold tabular-nums tracking-[-0.015em] text-[#111318] dark:text-[#FFFFFF] mt-1.5">
               {formatRandWhole(liveOverdueCents)}
             </div>
             <div
-              className={`text-[12px] mt-0.5 font-medium ${
+              className={`text-[12.5px] mt-0.5 font-medium ${
                 liveOverdueCents > 0
                   ? 'text-[#E5252A] dark:text-[#F85A5A]'
                   : 'text-[#374151] dark:text-[#C4C9D1]'

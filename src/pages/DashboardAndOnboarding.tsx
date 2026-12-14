@@ -389,7 +389,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             <div className="rounded-[16px] px-3.5 py-2.5 bg-[#E7F0FF] dark:bg-[#132247] border border-[#C6DBFC] dark:border-[#243F7A] flex items-center justify-between gap-2.5 md:col-span-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Sparkles className="w-4 h-4 text-[#0145F2] dark:text-[#68A2FF] shrink-0" />
-                <span className="text-[12.5px] font-semibold text-[#0B1B3B] dark:text-[#DCE8FF] truncate">
+                <span className="text-[13.5px] font-semibold text-[#0B1B3B] dark:text-[#DCE8FF] truncate">
                   Sample Portfolio
                 </span>
               </div>
@@ -397,7 +397,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                 type="button"
                 disabled={switchingToClean}
                 onClick={handleStartCleanPortfolio}
-                className="min-h-[38px] px-3.5 rounded-full bg-[#0145F2] hover:bg-[#0039CC] text-white text-[12px] font-bold whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
+                className="min-h-[44px] sm:min-h-[40px] px-4 rounded-full bg-[#0145F2] hover:bg-[#0039CC] text-white text-[13px] font-bold whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
               >
                 {switchingToClean ? 'Starting...' : 'Start My Portfolio'}
               </button>
@@ -441,20 +441,20 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
         </div>
       </div>
 
-      {/* 2. Summary Metric Cards: Properties | Tenants | Overdue (3-col mobile/tablet, expanded 4-col on xl with Collection Rate) */}
-      <div className="grid grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 pt-0.5">
+      {/* 2. Summary Metric Cards: Properties | Tenants | Overdue (2-col on compact <360px, 3-col mobile/tablet, 4-col on xl) */}
+      <div className="grid grid-cols-2 min-[360px]:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 pt-0.5">
         <Link
           to="/properties"
-          className="rounded-[18px] p-3 sm:p-4 bg-[#F9FBFE] dark:bg-[#191D21] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.03)] dark:shadow-none hover:border-[#0145F2]/50 transition-colors flex flex-col justify-between min-h-[104px] sm:min-h-[116px]"
+          className="rounded-[18px] p-3.5 sm:p-4 bg-[#F9FBFE] dark:bg-[#191D21] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.03)] dark:shadow-none hover:border-[#0145F2]/50 transition-colors flex flex-col justify-between min-h-[108px] sm:min-h-[118px]"
         >
-          <div className="w-[30px] h-[30px] rounded-[8px] bg-[#E8F0FE] dark:bg-transparent flex items-center justify-center dark:justify-start text-[#0145F2] dark:text-[#1D7AFC]">
+          <div className="w-[32px] h-[32px] rounded-[9px] bg-[#E8F0FE] dark:bg-transparent flex items-center justify-center dark:justify-start text-[#0145F2] dark:text-[#1D7AFC]">
             <Building2 className="w-[20px] h-[20px] stroke-[2]" />
           </div>
           <div className="mt-2">
-            <div className="text-[23px] sm:text-[27px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
+            <div className="text-[24px] sm:text-[28px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
               {visibleProperties.length}
             </div>
-            <div className="text-[12.5px] sm:text-[13.5px] text-[#4B5563] dark:text-[#C8CDD5] mt-1 font-normal truncate">
+            <div className="text-[13px] sm:text-[13.5px] text-[#4B5563] dark:text-[#C8CDD5] mt-1 font-normal truncate">
               {currentLanguage.navLabels.properties}
             </div>
           </div>
@@ -462,16 +462,16 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
         <Link
           to="/tenants"
-          className="rounded-[18px] p-3 sm:p-4 bg-[#F9FBFE] dark:bg-[#191D21] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.03)] dark:shadow-none hover:border-[#0145F2]/50 transition-colors flex flex-col justify-between min-h-[104px] sm:min-h-[116px]"
+          className="rounded-[18px] p-3.5 sm:p-4 bg-[#F9FBFE] dark:bg-[#191D21] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_2px_8px_rgba(17,19,24,0.03)] dark:shadow-none hover:border-[#0145F2]/50 transition-colors flex flex-col justify-between min-h-[108px] sm:min-h-[118px]"
         >
-          <div className="w-[30px] h-[30px] rounded-[8px] bg-[#E8F0FE] dark:bg-transparent flex items-center justify-center dark:justify-start text-[#0145F2] dark:text-[#1D7AFC]">
+          <div className="w-[32px] h-[32px] rounded-[9px] bg-[#E8F0FE] dark:bg-transparent flex items-center justify-center dark:justify-start text-[#0145F2] dark:text-[#1D7AFC]">
             <Users className="w-[20px] h-[20px] stroke-[2]" />
           </div>
           <div className="mt-2">
-            <div className="text-[23px] sm:text-[27px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
+            <div className="text-[24px] sm:text-[28px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
               {visibleTenantsCount}
             </div>
-            <div className="text-[12.5px] sm:text-[13.5px] text-[#4B5563] dark:text-[#C8CDD5] mt-1 font-normal truncate">
+            <div className="text-[13px] sm:text-[13.5px] text-[#4B5563] dark:text-[#C8CDD5] mt-1 font-normal truncate">
               {currentLanguage.navLabels.tenants}
             </div>
           </div>
@@ -479,14 +479,14 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
         <Link
           to="/ledger"
-          className={`rounded-[18px] p-3 sm:p-4 border transition-colors flex flex-col justify-between min-h-[104px] sm:min-h-[116px] ${
+          className={`col-span-2 min-[360px]:col-span-1 rounded-[18px] p-3.5 sm:p-4 border transition-colors flex flex-col justify-between min-h-[108px] sm:min-h-[118px] ${
             overdueTenancyQueue.length > 0
               ? 'bg-[#FFEEF0] dark:bg-[#331A1E] border-[#FAD6DA] dark:border-[#4B2329] hover:border-[#E5252A]/60'
               : 'bg-[#E8F8EE] dark:bg-[#113123] border-[#BDE8CC] dark:border-[#1E563B]'
           }`}
         >
           <div
-            className={`w-[30px] h-[30px] flex items-center justify-start ${
+            className={`w-[32px] h-[32px] flex items-center justify-start ${
               overdueTenancyQueue.length > 0
                 ? 'text-[#E5252A] dark:text-[#F85A5A]'
                 : 'text-[#12A150] dark:text-[#23D160]'
@@ -499,11 +499,11 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             )}
           </div>
           <div className="mt-2">
-            <div className="text-[23px] sm:text-[27px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
+            <div className="text-[24px] sm:text-[28px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
               {overdueTenancyQueue.length}
             </div>
             <div
-              className={`text-[12.5px] sm:text-[13.5px] mt-1 font-medium truncate ${
+              className={`text-[13px] sm:text-[13.5px] mt-1 font-medium truncate ${
                 overdueTenancyQueue.length > 0
                   ? 'text-[#E5252A] dark:text-[#F85A5A]'
                   : 'text-[#12A150] dark:text-[#23D160]'
@@ -612,31 +612,31 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   return (
                     <div
                       key={tenancy.id}
-                      className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                      className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5"
                     >
-                      <div className="flex items-center justify-between sm:justify-start gap-3 min-w-0 flex-1">
+                      <div className="flex items-start justify-between sm:justify-start gap-3 min-w-0 flex-1">
                         <Link
                           to={tenant ? `/tenants/${tenant.id}` : `/ledger?tenancyId=${tenancy.id}`}
                           className="min-w-0 hover:underline flex-1"
                         >
-                          <div className="text-[14.5px] font-bold text-[#111318] dark:text-white truncate">
+                          <div className="text-[15.5px] font-bold text-[#111318] dark:text-white truncate">
                             {tenant?.fullName || 'Tenant'}
                           </div>
-                          <div className="text-[12px] text-[#626A78] dark:text-[#98A1B2] truncate">
+                          <div className="text-[13px] text-[#626A78] dark:text-[#98A1B2] truncate mt-0.5">
                             {unit?.unitNumber || tenancy.tenancyReference} · Ref {tenancy.tenancyReference}
                           </div>
                         </Link>
                         <div className="text-right shrink-0">
-                          <div className="text-[14.5px] font-bold font-mono tabular-nums text-[#E5252A] dark:text-[#FF5A5F]">
+                          <div className="text-[15.5px] font-bold font-mono tabular-nums text-[#E5252A] dark:text-[#FF5A5F]">
                             {formatZAR(summary.overdueAmountCents)}
                           </div>
-                          <div className="text-[10.5px] text-[#626A78] dark:text-[#98A1B2]">
+                          <div className="text-[11.5px] font-medium text-[#626A78] dark:text-[#98A1B2]">
                             overdue
                           </div>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+                      <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 shrink-0">
                         <button
                           type="button"
                           onClick={() =>
@@ -645,9 +645,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                               tenantId: tenant?.id,
                             })
                           }
-                          className="min-h-[44px] sm:min-h-[40px] px-3.5 rounded-[12px] bg-[#0145F2] hover:bg-[#0039CC] text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
+                          className="min-h-[46px] sm:min-h-[42px] px-4 rounded-[12px] bg-[#0145F2] hover:bg-[#0039CC] text-white text-[13.5px] font-bold flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
                         >
-                          <Wallet className="w-3.5 h-3.5" />
+                          <Wallet className="w-4 h-4" />
                           <span>Log Payment</span>
                         </button>
 
@@ -656,9 +656,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                             href={waUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="min-h-[44px] sm:min-h-[40px] px-3.5 rounded-[12px] bg-[#E8F8EE] dark:bg-[#113123] text-[#0E8A44] dark:text-[#23D160] border border-[#BDE8CC] dark:border-[#1E563B] text-[12.5px] font-bold flex items-center justify-center gap-1.5 transition-colors"
+                            className="min-h-[46px] sm:min-h-[42px] px-4 rounded-[12px] bg-[#E8F8EE] dark:bg-[#113123] text-[#0E8A44] dark:text-[#23D160] border border-[#BDE8CC] dark:border-[#1E563B] text-[13.5px] font-bold flex items-center justify-center gap-1.5 transition-colors"
                           >
-                            <MessageCircle className="w-3.5 h-3.5" />
+                            <MessageCircle className="w-4 h-4" />
                             <span>WhatsApp</span>
                           </a>
                         ) : (
@@ -669,9 +669,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                                 `/communications?tenantId=${tenant?.id || ''}&template=rent_reminder`
                               )
                             }
-                            className="min-h-[44px] sm:min-h-[40px] px-3.5 rounded-[12px] bg-[#EDF1F5] dark:bg-[#232830] text-[#111318] dark:text-white text-[12.5px] font-semibold flex items-center justify-center gap-1.5"
+                            className="min-h-[46px] sm:min-h-[42px] px-4 rounded-[12px] bg-[#EDF1F5] dark:bg-[#232830] text-[#111318] dark:text-white text-[13.5px] font-semibold flex items-center justify-center gap-1.5"
                           >
-                            <MessageCircle className="w-3.5 h-3.5" />
+                            <MessageCircle className="w-4 h-4" />
                             <span>Remind</span>
                           </button>
                         )}

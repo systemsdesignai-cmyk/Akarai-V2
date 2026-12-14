@@ -188,7 +188,7 @@ export const PropertyDirectoryScreen: React.FC<{
       </div>
 
       {/* D. Property Overview — Three Responsive Metric Cards */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-4 pt-0.5">
+      <div className="grid grid-cols-2 min-[360px]:grid-cols-3 gap-2.5 sm:gap-4 pt-0.5">
         {/* 1. Total Properties */}
         <div className="rounded-[20px] p-3.5 bg-[#FFFFFF] dark:bg-[#0E0F11] border border-[#E6EBF2] dark:border-[#222428] shadow-[0_2px_10px_rgba(17,19,24,0.03)] dark:shadow-none flex flex-col justify-between min-h-[112px]">
           <div className="w-[34px] h-[34px] rounded-[10px] bg-[#CCE0FC] dark:bg-[#042D7D] flex items-center justify-center text-[#0145F2] dark:text-[#E2ECFF]">
@@ -198,7 +198,7 @@ export const PropertyDirectoryScreen: React.FC<{
             <div className="text-[26px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
               {totalPropertiesCount}
             </div>
-            <div className="text-[13px] text-[#5A606D] dark:text-[#A1A1AA] mt-1 font-normal">
+            <div className="text-[13.5px] text-[#5A606D] dark:text-[#A1A1AA] mt-1 font-normal">
               {t.common.properties}
             </div>
           </div>
@@ -213,15 +213,15 @@ export const PropertyDirectoryScreen: React.FC<{
             <div className="text-[26px] leading-none font-bold tabular-nums tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
               {totalUnitsCount}
             </div>
-            <div className="text-[13px] text-[#5A606D] dark:text-[#A1A1AA] mt-1 font-normal">
+            <div className="text-[13.5px] text-[#5A606D] dark:text-[#A1A1AA] mt-1 font-normal">
               {t.common.units}
             </div>
           </div>
         </div>
 
         {/* 3. Occupancy Percentage Ring */}
-        <div className="rounded-[20px] px-3 py-3 bg-[#FFFFFF] dark:bg-[#0E0F11] border border-[#E6EBF2] dark:border-[#222428] shadow-[0_2px_10px_rgba(17,19,24,0.03)] dark:shadow-none flex flex-col items-center justify-between min-h-[112px]">
-          <div className="relative w-[64px] h-[64px] flex items-center justify-center">
+        <div className="col-span-2 min-[360px]:col-span-1 rounded-[20px] px-3 py-3 bg-[#FFFFFF] dark:bg-[#0E0F11] border border-[#E6EBF2] dark:border-[#222428] shadow-[0_2px_10px_rgba(17,19,24,0.03)] dark:shadow-none flex flex-row min-[360px]:flex-col items-center justify-center min-[360px]:justify-between gap-3 min-[360px]:gap-0 min-h-[92px] min-[360px]:min-h-[112px]">
+          <div className="relative w-[64px] h-[64px] flex items-center justify-center shrink-0">
             <svg className="w-full h-full -rotate-90" viewBox="0 0 64 64">
               <circle
                 cx="32"
@@ -248,7 +248,7 @@ export const PropertyDirectoryScreen: React.FC<{
               {totalUnitsCount > 0 ? `${occupancyPercentage}%` : '0%'}
             </span>
           </div>
-          <div className="text-[13px] text-[#5A606D] dark:text-[#A1A1AA] font-normal text-center">
+          <div className="text-[13.5px] text-[#5A606D] dark:text-[#A1A1AA] font-normal text-center">
             {t.properties.occupancyLabel}
           </div>
         </div>
@@ -264,12 +264,12 @@ export const PropertyDirectoryScreen: React.FC<{
           <p className="text-xs text-[#5A606D] dark:text-[#A1A1AA] max-w-xs mx-auto">
             {t.properties.noMatchDesc}
           </p>
-          <div className="pt-1 flex items-center justify-center gap-2">
+          <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
             {activeFilter !== 'all' && (
               <button
                 type="button"
                 onClick={() => setActiveFilter('all')}
-                className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#0145F2] text-[#FFFFFF] text-xs font-semibold"
+                className="min-h-[44px] px-5 py-2 rounded-full bg-[#0145F2] text-[#FFFFFF] text-[13.5px] font-semibold"
               >
                 {t.properties.showAllBtn}
               </button>
@@ -277,7 +277,7 @@ export const PropertyDirectoryScreen: React.FC<{
             <button
               type="button"
               onClick={() => onOpenQuickAdd('property')}
-              className="min-h-[38px] px-4 py-1.5 rounded-full border border-[#E4E9F0] dark:border-[#222428] text-xs font-semibold"
+              className="min-h-[44px] px-5 py-2 rounded-full border border-[#E4E9F0] dark:border-[#222428] text-[13.5px] font-semibold"
             >
               {t.properties.addPropertyBtn}
             </button>
@@ -605,7 +605,7 @@ export const PropertyDetailScreen: React.FC<{
                             onClick={() =>
                               onOpenQuickAdd('tenancy', { propertyId: property.id, unitId: u.id })
                             }
-                            className="min-h-[38px] px-3 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#68A2FF] text-[11.5px] font-bold inline-flex items-center gap-1"
+                            className="min-h-[44px] px-3.5 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#68A2FF] text-[13px] font-bold inline-flex items-center gap-1"
                           >
                             <UserPlus className="w-3.5 h-3.5" />
                             <span>Assign</span>
@@ -613,7 +613,7 @@ export const PropertyDetailScreen: React.FC<{
                         )}
                         <Link
                           to={`/units/${u.id}`}
-                          className="min-h-[38px] px-3 rounded-full bg-[#EDF1F5] dark:bg-[#232830] text-[#111318] dark:text-white text-[11.5px] font-semibold inline-flex items-center gap-1"
+                          className="min-h-[44px] px-3.5 rounded-full bg-[#EDF1F5] dark:bg-[#232830] text-[#111318] dark:text-white text-[13px] font-semibold inline-flex items-center gap-1"
                         >
                           <span>Details</span>
                           <ChevronRight className="w-3.5 h-3.5" />
@@ -787,16 +787,17 @@ export const PropertyDetailScreen: React.FC<{
           <form
             onSubmit={handleSaveProperty}
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-[520px] rounded-t-[26px] sm:rounded-[26px] bg-[#F6F8FC] dark:bg-[#171C23] border-t sm:border border-[#E4E9F2] dark:border-[#272E38] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-3.5 text-xs max-h-[90dvh] overflow-y-auto"
+            className="w-full sm:max-w-[520px] rounded-t-[26px] sm:rounded-[26px] bg-[#F6F8FC] dark:bg-[#171C23] border-t sm:border border-[#E4E9F2] dark:border-[#272E38] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-3.5 text-[14.5px] sm:text-[13.5px] max-h-[90dvh] akarai-scroll-y akarai-modal-keyboard-pad akarai-sheet-enter"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-[16px] font-bold text-[#111318] dark:text-white">
+              <h2 className="text-[17px] font-bold text-[#111318] dark:text-white">
                 Edit Property
               </h2>
               <button
                 type="button"
                 onClick={() => setEditOpen(false)}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-[#626A78]"
+                aria-label="Close"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-[#626A78] hover:bg-[#E8EFFA] dark:hover:bg-[#262C36]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1119,14 +1120,15 @@ export const UnitDetailScreen: React.FC<{
           <form
             onSubmit={handleSaveUnit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-[520px] rounded-t-[26px] sm:rounded-[26px] bg-[#F6F8FC] dark:bg-[#171C23] border-t sm:border border-[#E4E9F2] dark:border-[#272E38] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-3.5 text-xs max-h-[90dvh] overflow-y-auto"
+            className="w-full sm:max-w-[520px] rounded-t-[26px] sm:rounded-[26px] bg-[#F6F8FC] dark:bg-[#171C23] border-t sm:border border-[#E4E9F2] dark:border-[#272E38] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-3.5 text-[14.5px] sm:text-[13.5px] max-h-[90dvh] akarai-scroll-y akarai-modal-keyboard-pad akarai-sheet-enter"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-[16px] font-bold text-[#111318] dark:text-white">Edit Unit</h2>
+              <h2 className="text-[17px] font-bold text-[#111318] dark:text-white">Edit Unit</h2>
               <button
                 type="button"
                 onClick={() => setEditOpen(false)}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-[#626A78]"
+                aria-label="Close"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-[#626A78] hover:bg-[#E8EFFA] dark:hover:bg-[#262C36]"
               >
                 <X className="w-4 h-4" />
               </button>

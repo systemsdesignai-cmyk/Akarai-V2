@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { useViewportAndKeyboard } from '../hooks/useViewportAndKeyboard';
 import type {
   ApplicationSettings,
   Charge,
@@ -106,6 +107,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   const location = useLocation();
   const navigate = useNavigate();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  useViewportAndKeyboard(true);
   const { currentLanguage, selectLanguage, t, sidebarNav, contextualActions } =
     useLanguagePreference();
 
@@ -483,18 +485,18 @@ export const AppShell: React.FC<AppShellProps> = ({
                                         role="radio"
                                         aria-checked={isSelected}
                                         onClick={() => selectLanguage(lang.code)}
-                                        className={`min-h-[44px] px-2.5 py-2 rounded-[14px] border text-left transition-colors flex items-center justify-between gap-1.5 ${
+                                        className={`min-h-[48px] px-3 py-2 rounded-[14px] border text-left transition-colors flex items-center justify-between gap-1.5 ${
                                           isSelected
                                             ? 'bg-[#0145F2] text-[#FFFFFF] border-[#0145F2] shadow-[0_2px_8px_rgba(1,69,242,0.22)]'
                                             : 'bg-[#FFFFFF] dark:bg-[#171B22] text-[#111318] dark:text-[#E4E7EC] border-[#E6ECF3] dark:border-[#262B31] hover:border-[#0145F2]/50'
                                         }`}
                                       >
                                         <div className="min-w-0">
-                                          <div className="text-[12px] font-bold leading-tight truncate">
+                                          <div className="text-[13px] font-bold leading-tight truncate">
                                             {lang.englishName}
                                           </div>
                                           <div
-                                            className={`text-[11px] truncate mt-0.5 ${
+                                            className={`text-[12px] truncate mt-0.5 ${
                                               isSelected
                                                 ? 'text-white/85'
                                                 : 'text-[#0145F2] dark:text-[#68A2FF]'
@@ -504,7 +506,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                                           </div>
                                         </div>
                                         {isSelected && (
-                                          <Check className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
+                                          <Check className="w-4 h-4 stroke-[2.5] shrink-0" />
                                         )}
                                       </button>
                                     );
@@ -513,7 +515,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                                 <Link
                                   to="/language"
                                   onClick={closeIfDrawer}
-                                  className="block pt-1 text-center text-[11.5px] font-semibold text-[#0145F2] dark:text-[#68A2FF] hover:underline"
+                                  className="min-h-[40px] flex items-center justify-center pt-1 text-center text-[13px] font-semibold text-[#0145F2] dark:text-[#68A2FF] hover:underline"
                                 >
                                   {t.appShell.fullLanguageDetailsLink}
                                 </Link>
@@ -651,7 +653,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       </aside>
 
       {/* Main Responsive Content Pane (Full width on mobile/tablet, fluid workspace beside sidebar on desktop) */}
-      <div className="flex-1 min-w-0 flex flex-col min-h-dvh pb-[calc(88px+env(safe-area-inset-bottom,0px))] lg:pb-10">
+      <div className="flex-1 min-w-0 flex flex-col min-h-dvh akarai-main-clearance">
         {/* A. Authoritative Responsive Header */}
         <header className="sticky top-0 z-30 w-full bg-[#EDF1F5]/95 dark:bg-[#000000]/95 backdrop-blur-md border-b border-transparent lg:border-[#E4E9F0]/80 lg:dark:border-[#1E232B] pt-safe">
           <div className="w-full max-w-[1360px] mx-auto flex items-center justify-between gap-2.5 px-4 sm:px-6 lg:px-8 py-2.5 lg:py-3">
@@ -743,83 +745,90 @@ export const AppShell: React.FC<AppShellProps> = ({
                   )}
                 </button>
 
-                {/* Notifications Dropdown (clamped safely for 320px screens) */}
+                {/* Notifications Dropdown (viewport-clamped on mobile, popover on desktop) */}
                 {notificationsOpen && (
-                  <div className="absolute right-0 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-[20px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_12px_32px_rgba(17,19,24,0.14)] z-50 overflow-hidden text-xs">
-                    <div className="px-4 py-3 border-b border-[#E6ECF3] dark:border-[#262B31] flex items-center justify-between">
-                      <span className="font-bold text-[14px] text-[#111318] dark:text-[#FFFFFF]">
-                        {t.appShell.notificationsTitle} ({totalNotificationsCount})
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setNotificationsOpen(false)}
-                        className="min-h-[36px] px-2 text-[#626A78] dark:text-[#98A1B2] hover:text-[#111318] dark:hover:text-[#FFFFFF] font-medium"
-                      >
-                        {t.common.close}
-                      </button>
-                    </div>
-                    <div className="max-h-80 overflow-y-auto divide-y divide-[#EDF1F7] dark:divide-[#242932]">
-                      {unresolvedConflicts.map((c) => (
-                        <Link
-                          key={c.id}
-                          to="/settings"
+                  <>
+                    <div
+                      className="fixed inset-0 z-40 sm:hidden bg-black/25"
+                      onClick={() => setNotificationsOpen(false)}
+                      aria-hidden="true"
+                    />
+                    <div className="fixed inset-x-3 top-[calc(68px+env(safe-area-inset-top,0px))] sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[22rem] rounded-[20px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] shadow-[0_14px_36px_rgba(17,19,24,0.18)] z-50 overflow-hidden text-[13.5px]">
+                      <div className="px-4 py-3 border-b border-[#E6ECF3] dark:border-[#262B31] flex items-center justify-between">
+                        <span className="font-bold text-[15px] text-[#111318] dark:text-[#FFFFFF]">
+                          {t.appShell.notificationsTitle} ({totalNotificationsCount})
+                        </span>
+                        <button
+                          type="button"
                           onClick={() => setNotificationsOpen(false)}
-                          className="block px-4 py-3 hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026]"
+                          className="min-h-[40px] px-2.5 text-[13px] text-[#0145F2] dark:text-[#68A2FF] font-semibold"
                         >
-                          <div className="font-semibold text-[#D97706] dark:text-[#FFC24B] flex items-center gap-1.5">
-                            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                            {t.appShell.financialConflictTitle}
-                          </div>
-                          <p className="text-[#626A78] dark:text-[#98A1B2] mt-0.5 line-clamp-2">
-                            {c.conflictReason}
-                          </p>
-                        </Link>
-                      ))}
-                      {overdueCharges.map((chg) => {
-                        const rem = Math.max(
-                          0,
-                          chg.amountCents + chg.adjustedCents - chg.allocatedPaidCents
-                        );
-                        return (
+                          {t.common.close}
+                        </button>
+                      </div>
+                      <div className="max-h-[60dvh] sm:max-h-80 akarai-scroll-y divide-y divide-[#EDF1F7] dark:divide-[#242932]">
+                        {unresolvedConflicts.map((c) => (
                           <Link
-                            key={chg.id}
-                            to="/ledger"
+                            key={c.id}
+                            to="/settings"
                             onClick={() => setNotificationsOpen(false)}
-                            className="block px-4 py-3 hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026]"
+                            className="block px-4 py-3.5 hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026]"
                           >
-                            <div className="font-semibold text-[#E82C33] dark:text-[#FF5A5F]">
-                              {t.appShell.overdueChargePrefix}: {formatZAR(rem)}
+                            <div className="font-semibold text-[#D97706] dark:text-[#FFC24B] flex items-center gap-1.5">
+                              <AlertTriangle className="w-4 h-4 shrink-0" />
+                              {t.appShell.financialConflictTitle}
                             </div>
-                            <div className="text-[#626A78] dark:text-[#98A1B2] mt-0.5">
-                              {chg.description}
+                            <p className="text-[13px] text-[#626A78] dark:text-[#98A1B2] mt-0.5 line-clamp-2">
+                              {c.conflictReason}
+                            </p>
+                          </Link>
+                        ))}
+                        {overdueCharges.map((chg) => {
+                          const rem = Math.max(
+                            0,
+                            chg.amountCents + chg.adjustedCents - chg.allocatedPaidCents
+                          );
+                          return (
+                            <Link
+                              key={chg.id}
+                              to="/ledger"
+                              onClick={() => setNotificationsOpen(false)}
+                              className="block px-4 py-3.5 hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026]"
+                            >
+                              <div className="font-semibold text-[#E82C33] dark:text-[#FF5A5F]">
+                                {t.appShell.overdueChargePrefix}: {formatZAR(rem)}
+                              </div>
+                              <div className="text-[13px] text-[#626A78] dark:text-[#98A1B2] mt-0.5">
+                                {chg.description}
+                              </div>
+                            </Link>
+                          );
+                        })}
+                        {openTickets.map((tkt) => (
+                          <Link
+                            key={tkt.id}
+                            to={`/maintenance/${tkt.id}`}
+                            onClick={() => setNotificationsOpen(false)}
+                            className="block px-4 py-3.5 hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026]"
+                          >
+                            <div className="font-semibold text-[#111318] dark:text-[#FFFFFF]">
+                              {t.appShell.maintenancePrefix} (
+                              {t.domainLabels.maintenanceStatuses[tkt.status] || tkt.status}):{' '}
+                              {tkt.title}
+                            </div>
+                            <div className="text-[13px] text-[#626A78] dark:text-[#98A1B2] mt-0.5">
+                              {tkt.ticketNumber} · {t.appShell.priorityPrefix}: {tkt.priority}
                             </div>
                           </Link>
-                        );
-                      })}
-                      {openTickets.map((tkt) => (
-                        <Link
-                          key={tkt.id}
-                          to={`/maintenance/${tkt.id}`}
-                          onClick={() => setNotificationsOpen(false)}
-                          className="block px-4 py-3 hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026]"
-                        >
-                          <div className="font-semibold text-[#111318] dark:text-[#FFFFFF]">
-                            {t.appShell.maintenancePrefix} (
-                            {t.domainLabels.maintenanceStatuses[tkt.status] || tkt.status}):{' '}
-                            {tkt.title}
+                        ))}
+                        {totalNotificationsCount === 0 && (
+                          <div className="px-4 py-6 text-center text-[13.5px] text-[#626A78] dark:text-[#98A1B2]">
+                            {t.appShell.noNotifications}
                           </div>
-                          <div className="text-[#626A78] dark:text-[#98A1B2] mt-0.5">
-                            {tkt.ticketNumber} · {t.appShell.priorityPrefix}: {tkt.priority}
-                          </div>
-                        </Link>
-                      ))}
-                      {totalNotificationsCount === 0 && (
-                        <div className="px-4 py-6 text-center text-[#626A78] dark:text-[#98A1B2]">
-                          {t.appShell.noNotifications}
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </>
                 )}
               </div>
 
@@ -911,15 +920,15 @@ export const AppShell: React.FC<AppShellProps> = ({
         </main>
       </div>
 
-      {/* G. Authoritative 4-Item Bottom Navigation Pill Bar (Mobile & Tablet; automatically replaced by desktop sidebar at >=1024px) */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-3 sm:px-6 pb-3 pt-1 pointer-events-none pb-safe">
+      {/* G. Authoritative 4-Item Bottom Navigation Pill Bar (Mobile & Tablet; hides smoothly when keyboard opens; replaced by desktop sidebar at >=1024px) */}
+      <div className="akarai-keyboard-hide no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 px-3 sm:px-6 pb-3 pt-1 pointer-events-none pb-safe">
         <nav
           aria-label="Primary bottom navigation"
-          className="pointer-events-auto w-full max-w-[540px] mx-auto rounded-[32px] bg-[#F9FAFC]/95 dark:bg-[#0D0E10]/95 backdrop-blur-md border border-[#E4E9F0] dark:border-[#222428] shadow-[0_6px_24px_rgba(17,19,24,0.08)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.8)] grid grid-cols-4 items-center min-h-[64px] px-2"
+          className="pointer-events-auto w-full max-w-[540px] mx-auto rounded-[32px] bg-[#F9FAFC]/95 dark:bg-[#0D0E10]/95 backdrop-blur-md border border-[#E4E9F0] dark:border-[#222428] shadow-[0_6px_24px_rgba(17,19,24,0.08)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.8)] grid grid-cols-4 items-center min-h-[66px] px-2"
         >
           <Link
             to={activeRole === 'tenant' ? '/tenant-portal' : '/'}
-            className={`relative min-h-[56px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
+            className={`relative min-h-[58px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
               isHomeActive
                 ? 'text-[#0145F2]'
                 : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
@@ -929,16 +938,16 @@ export const AppShell: React.FC<AppShellProps> = ({
               <svg
                 viewBox="0 0 24 24"
                 fill="currentColor"
-                className="w-[21px] h-[21px]"
+                className="w-[22px] h-[22px]"
                 aria-hidden="true"
               >
                 <path d="M11.33 2.55a1 1 0 0 1 1.34 0l8 7.2A1 1 0 0 1 21 10.5V20a1.5 1.5 0 0 1-1.5 1.5H14v-6a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v6H4.5A1.5 1.5 0 0 1 3 20v-9.5a1 1 0 0 1 .33-.75l8-7.2Z" />
               </svg>
             ) : (
-              <Home className="w-[21px] h-[21px] stroke-[2]" />
+              <Home className="w-[22px] h-[22px] stroke-[2]" />
             )}
             <span
-              className={`text-[11px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
+              className={`text-[11px] min-[375px]:text-[12px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
                 isHomeActive
                   ? 'text-[#0145F2] font-semibold'
                   : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
@@ -953,15 +962,15 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           <Link
             to="/properties"
-            className={`relative min-h-[56px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
+            className={`relative min-h-[58px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
               isPropertiesActive
                 ? 'text-[#0145F2]'
                 : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
             }`}
           >
-            <Building2 className="w-[21px] h-[21px] stroke-[2]" />
+            <Building2 className="w-[22px] h-[22px] stroke-[2]" />
             <span
-              className={`text-[11px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
+              className={`text-[11px] min-[375px]:text-[12px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
                 isPropertiesActive
                   ? 'text-[#0145F2] font-semibold'
                   : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
@@ -976,15 +985,15 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           <Link
             to="/tenants"
-            className={`relative min-h-[56px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
+            className={`relative min-h-[58px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
               isTenantsActive
                 ? 'text-[#0145F2]'
                 : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
             }`}
           >
-            <Users className="w-[21px] h-[21px] stroke-[2]" />
+            <Users className="w-[22px] h-[22px] stroke-[2]" />
             <span
-              className={`text-[11px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
+              className={`text-[11px] min-[375px]:text-[12px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
                 isTenantsActive
                   ? 'text-[#0145F2] font-semibold'
                   : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
@@ -999,7 +1008,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           <Link
             to="/receipts"
-            className={`relative min-h-[56px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
+            className={`relative min-h-[58px] h-full flex flex-col items-center justify-center px-1 transition-colors ${
               isPaymentsActive
                 ? 'text-[#0145F2]'
                 : 'text-[#111318] dark:text-[#FFFFFF] hover:text-[#0145F2]'
@@ -1035,10 +1044,10 @@ export const AppShell: React.FC<AppShellProps> = ({
                 />
               </svg>
             ) : (
-              <CreditCard className="w-[21px] h-[21px] stroke-[2]" />
+              <CreditCard className="w-[22px] h-[22px] stroke-[2]" />
             )}
             <span
-              className={`text-[11px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
+              className={`text-[11px] min-[375px]:text-[12px] mt-1 tracking-[-0.01em] leading-none truncate max-w-full ${
                 isPaymentsActive
                   ? 'text-[#0145F2] font-semibold'
                   : 'text-[#4A505C] dark:text-[#A1A1AA] font-medium'
@@ -1084,32 +1093,32 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Global Search Modal */}
       {searchOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-xs p-4 pt-12 sm:pt-16"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-xs p-3 sm:p-4 pt-[calc(1rem+env(safe-area-inset-top,0px))] sm:pt-16"
           onClick={() => setSearchOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[560px] rounded-[24px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] overflow-hidden shadow-2xl"
+            className="w-full max-w-[580px] rounded-[24px] bg-[#FFFFFF] dark:bg-[#15181C] border border-[#E6ECF3] dark:border-[#262B31] overflow-hidden shadow-2xl akarai-sheet-enter"
           >
             <div className="flex items-center gap-3 px-4 py-3 border-b border-[#E6ECF3] dark:border-[#262B31]">
-              <Search className="w-[18px] h-[18px] text-[#626A78] dark:text-[#98A1B2] shrink-0" />
+              <Search className="w-[19px] h-[19px] text-[#626A78] dark:text-[#98A1B2] shrink-0" />
               <input
                 type="text"
                 autoFocus
                 placeholder={t.appShell.searchModalPlaceholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="flex-1 min-h-[40px] text-[14px] bg-transparent focus:outline-none text-[#111318] dark:text-[#FFFFFF] placeholder:text-[#707887] dark:placeholder:text-[#8A93A3]"
+                className="flex-1 min-h-[44px] text-[16px] md:text-[14.5px] bg-transparent focus:outline-none text-[#111318] dark:text-[#FFFFFF] placeholder:text-[#707887] dark:placeholder:text-[#8A93A3]"
               />
               <button
                 type="button"
                 onClick={() => setSearchOpen(false)}
-                className="min-h-[44px] px-3 text-[13px] font-semibold text-[#0145F2]"
+                className="min-h-[44px] px-3 text-[14px] font-semibold text-[#0145F2] dark:text-[#68A2FF]"
               >
                 {t.common.close}
               </button>
             </div>
-            <div className="p-4 max-h-[70dvh] overflow-y-auto space-y-4 text-xs">
+            <div className="p-4 max-h-[calc(var(--akarai-vvh,100dvh)-140px)] sm:max-h-[65dvh] akarai-scroll-y akarai-modal-keyboard-pad space-y-4 text-[14px]">
               {!q && (
                 <p className="text-[#626A78] dark:text-[#98A1B2] leading-relaxed">
                   {t.appShell.searchModalHint}
@@ -1128,7 +1137,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
               {matchedProperties.length > 0 && (
                 <div>
-                  <div className="font-bold text-[#626A78] dark:text-[#98A1B2] mb-1">
+                  <div className="text-[12px] uppercase tracking-wider font-bold text-[#626A78] dark:text-[#98A1B2] mb-1.5">
                     {t.appShell.searchSectionProperties}
                   </div>
                   {matchedProperties.map((p) => (
@@ -1136,7 +1145,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       key={p.id}
                       to={`/properties/${p.id}`}
                       onClick={() => setSearchOpen(false)}
-                      className="block py-2 px-2.5 rounded-[12px] hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026] font-medium"
+                      className="min-h-[44px] flex items-center py-2.5 px-3 rounded-[12px] hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026] font-medium"
                     >
                       {p.name} · {p.city}
                     </Link>
@@ -1146,7 +1155,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
               {matchedUnits.length > 0 && (
                 <div>
-                  <div className="font-bold text-[#626A78] dark:text-[#98A1B2] mb-1">
+                  <div className="text-[12px] uppercase tracking-wider font-bold text-[#626A78] dark:text-[#98A1B2] mb-1.5">
                     {t.appShell.searchSectionUnits}
                   </div>
                   {matchedUnits.map((u) => (
@@ -1154,7 +1163,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       key={u.id}
                       to={`/units/${u.id}`}
                       onClick={() => setSearchOpen(false)}
-                      className="block py-2 px-2.5 rounded-[12px] hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026] font-medium"
+                      className="min-h-[44px] flex items-center py-2.5 px-3 rounded-[12px] hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026] font-medium"
                     >
                       {u.unitNumber} — {u.name} ·{' '}
                       {u.status === 'occupied' ? t.common.occupied : t.common.vacant}
@@ -1165,7 +1174,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
               {matchedTenants.length > 0 && (
                 <div>
-                  <div className="font-bold text-[#626A78] dark:text-[#98A1B2] mb-1">
+                  <div className="text-[12px] uppercase tracking-wider font-bold text-[#626A78] dark:text-[#98A1B2] mb-1.5">
                     {t.appShell.searchSectionTenants}
                   </div>
                   {matchedTenants.map((ten) => (
@@ -1173,7 +1182,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       key={ten.id}
                       to={`/tenants/${ten.id}`}
                       onClick={() => setSearchOpen(false)}
-                      className="block py-2 px-2.5 rounded-[12px] hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026] font-medium"
+                      className="min-h-[44px] flex items-center py-2.5 px-3 rounded-[12px] hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026] font-medium"
                     >
                       {ten.fullName} ({ten.tenantCode}) ·{' '}
                       {t.domainLabels.docStatuses[ten.documentationStatus] ||
@@ -1185,7 +1194,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
               {matchedReceipts.length > 0 && (
                 <div>
-                  <div className="font-bold text-[#626A78] dark:text-[#98A1B2] mb-1">
+                  <div className="text-[12px] uppercase tracking-wider font-bold text-[#626A78] dark:text-[#98A1B2] mb-1.5">
                     {t.appShell.searchSectionReceipts}
                   </div>
                   {matchedReceipts.map((r) => (
@@ -1193,7 +1202,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       key={r.id}
                       to={`/receipts/${r.id}`}
                       onClick={() => setSearchOpen(false)}
-                      className="block py-2 px-2.5 rounded-[12px] hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026] font-medium"
+                      className="min-h-[44px] flex items-center py-2.5 px-3 rounded-[12px] hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026] font-medium"
                     >
                       {r.receiptNumber} — {r.tenantName}
                     </Link>
@@ -1203,7 +1212,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
               {matchedTickets.length > 0 && (
                 <div>
-                  <div className="font-bold text-[#626A78] dark:text-[#98A1B2] mb-1">
+                  <div className="text-[12px] uppercase tracking-wider font-bold text-[#626A78] dark:text-[#98A1B2] mb-1.5">
                     {t.appShell.searchSectionMaintenance}
                   </div>
                   {matchedTickets.map((m) => (
@@ -1211,7 +1220,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       key={m.id}
                       to={`/maintenance/${m.id}`}
                       onClick={() => setSearchOpen(false)}
-                      className="block py-2 px-2.5 rounded-[12px] hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026] font-medium"
+                      className="min-h-[44px] flex items-center py-2.5 px-3 rounded-[12px] hover:bg-[#F5F7FA] dark:hover:bg-[#1C2026] font-medium"
                     >
                       {m.ticketNumber} — {m.title}
                     </Link>

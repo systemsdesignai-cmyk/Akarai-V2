@@ -49,3 +49,28 @@ See `DEPLOYMENT_PROTOCOL.md` for the full specification enforced by `.github/wor
 - Never claim commands, CI runs, or live browser checks passed if they were not executed.
 - Never report deployment success based solely on a local build or `git push`.
 - Explicitly report environment/permission blockers (e.g., missing `.git`, `gh`, or GitHub tokens in Google AI Studio) and list remaining checks requiring execution after push.
+
+---
+
+## 5. Mobile-First Responsive Architecture & Keyboard Standards
+
+All UI and layout updates MUST preserve AKARAI's mobile-first responsive architecture:
+- **Viewport & Accessibility**: `index.html` MUST keep `width=device-width, initial-scale=1.0, viewport-fit=cover` and MUST NEVER set `user-scalable=no` or `maximum-scale=1`.
+- **Responsive Breakpoint Tiers** (`src/hooks/useViewportAndKeyboard.ts`):
+  - Compact mobile: `320–374px` (`compact-mobile`)
+  - Standard mobile: `375–479px` (`mobile`, including Samsung Galaxy S26-class viewports)
+  - Large mobile / phablet: `480–767px` (`large-mobile`)
+  - Tablet: `768–1023px` (`tablet`)
+  - Laptop / Desktop: `1024–1439px` (`laptop`) and `1440px+` (`desktop`)
+- **Typography & Touch Ergonomics**:
+  - Maintain natural readable mobile body text (`14–16px`), `>= 16px` mobile form controls (`input`, `select`, `textarea` under `@media (max-width: 767px)`) to prevent mobile auto-zoom, and `>= 44px` minimum touch targets.
+  - Never apply global `transform: scale()` or `zoom` hacks to force desktop layouts onto mobile screens.
+- **Built-In Multilingual Keyboard (`src/keyboard/AkaraiKeyboard.tsx`)**:
+  - Dock full-width edge-to-edge on mobile anchored via `visualViewport` (`--akarai-vv-bottom`).
+  - Measure live dock height via `ResizeObserver` into `--akarai-keyboard-height` and `body[data-akarai-keyboard-open]` (never use static dead-space spacer divs).
+  - Hide mobile bottom navigation and FAB cleanly via `.akarai-keyboard-hide` whenever the custom or native keyboard is open, and pad scrollable containers/modals via `.akarai-main-clearance` and `.akarai-modal-keyboard-pad`.
+  - Prioritize physical keyboards on desktop (`>= 1024px` fine pointer): never auto-pop the on-screen touch keyboard on desktop input focus; expose a discreet optional launcher pill instead.
+- **Language Selectors (`src/components/TenantLanguageSelector.tsx`)**:
+  - Render as a portal-mounted mobile bottom sheet below `768px` (never clipped inside scrollable modals, adjusted above open keyboard, and without auto-focusing search on mobile open) and as a viewport-aware upward/downward popover on desktop (`>= 768px`).
+- **Automated Regression Gate**: Run `npm run test:responsive` (`scripts/test-responsive-keyboard.ts`) as part of `npm run predeploy` and CI.
+

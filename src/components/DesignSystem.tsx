@@ -447,10 +447,10 @@ export const DSButton: React.FC<
 }) => {
   const sizeClass =
     size === 'sm'
-      ? 'min-h-[40px] px-3.5 py-1.5 text-[12.5px]'
+      ? 'min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-[13.5px] sm:text-[13px]'
       : size === 'lg'
-      ? 'min-h-[48px] px-5 py-2.5 text-[14.5px]'
-      : 'min-h-[44px] px-4 py-2 text-[13.5px]';
+      ? 'min-h-[50px] sm:min-h-[48px] px-5 py-2.5 text-[15.5px] sm:text-[14.5px]'
+      : 'min-h-[46px] sm:min-h-[44px] px-4 py-2 text-[14.5px] sm:text-[14px]';
 
   const variantClass =
     variant === 'primary'
@@ -490,9 +490,9 @@ export const DSStatusBadge: React.FC<{
   if (variant === 'paid') {
     return (
       <span
-        className={`inline-flex items-center gap-1 px-2.5 py-[2.5px] rounded-full text-[11.5px] font-semibold bg-[#D9F7E4] dark:bg-[#0D3820] text-[#059D23] dark:text-[#2CE058] ${className}`}
+        className={`inline-flex items-center gap-1 px-2.5 py-[3px] rounded-full text-[12px] font-semibold bg-[#D9F7E4] dark:bg-[#0D3820] text-[#059D23] dark:text-[#2CE058] ${className}`}
       >
-        <CheckCircle2 className="w-[12px] h-[12px] stroke-[2.25]" />
+        <CheckCircle2 className="w-[12.5px] h-[12.5px] stroke-[2.25]" />
         <span>{label || t.common.paid}</span>
       </span>
     );
@@ -500,9 +500,9 @@ export const DSStatusBadge: React.FC<{
   if (variant === 'overdue') {
     return (
       <span
-        className={`inline-flex items-center gap-1 px-2.5 py-[2.5px] rounded-full text-[11.5px] font-semibold bg-[#FEE2E4] dark:bg-[#471D23] text-[#E5252A] dark:text-[#FF7A82] ${className}`}
+        className={`inline-flex items-center gap-1 px-2.5 py-[3px] rounded-full text-[12px] font-semibold bg-[#FEE2E4] dark:bg-[#471D23] text-[#E5252A] dark:text-[#FF7A82] ${className}`}
       >
-        <AlertTriangle className="w-[12px] h-[12px] stroke-[2.25]" />
+        <AlertTriangle className="w-[12.5px] h-[12.5px] stroke-[2.25]" />
         <span>{label || t.common.overdue}</span>
       </span>
     );
@@ -510,9 +510,9 @@ export const DSStatusBadge: React.FC<{
   if (variant === 'renewal') {
     return (
       <span
-        className={`inline-flex items-center gap-1 px-2.5 py-[2.5px] rounded-full text-[11.5px] font-semibold bg-[#DCEBFF] dark:bg-[#0E3166] text-[#0145F2] dark:text-[#5CA2FF] ${className}`}
+        className={`inline-flex items-center gap-1 px-2.5 py-[3px] rounded-full text-[12px] font-semibold bg-[#DCEBFF] dark:bg-[#0E3166] text-[#0145F2] dark:text-[#5CA2FF] ${className}`}
       >
-        <Calendar className="w-[12px] h-[12px] stroke-[2.25]" />
+        <Calendar className="w-[12.5px] h-[12.5px] stroke-[2.25]" />
         <span>{label || t.common.renewal}</span>
       </span>
     );
@@ -520,18 +520,18 @@ export const DSStatusBadge: React.FC<{
   if (variant === 'pending') {
     return (
       <span
-        className={`inline-flex items-center gap-1 px-2.5 py-[2.5px] rounded-full text-[11.5px] font-semibold bg-[#FEF3C7] dark:bg-[#3B2A0E] text-[#D97706] dark:text-[#FBBF24] ${className}`}
+        className={`inline-flex items-center gap-1 px-2.5 py-[3px] rounded-full text-[12px] font-semibold bg-[#FEF3C7] dark:bg-[#3B2A0E] text-[#D97706] dark:text-[#FBBF24] ${className}`}
       >
-        <Clock className="w-[12px] h-[12px] stroke-[2.25]" />
+        <Clock className="w-[12.5px] h-[12.5px] stroke-[2.25]" />
         <span>{label || t.common.pending}</span>
       </span>
     );
   }
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2.5 py-[2.5px] rounded-full text-[11.5px] font-semibold bg-[#E5E7EB] dark:bg-[#262B33] text-[#4B5563] dark:text-[#A1A1AA] ${className}`}
+      className={`inline-flex items-center gap-1 px-2.5 py-[3px] rounded-full text-[12px] font-semibold bg-[#E5E7EB] dark:bg-[#262B33] text-[#4B5563] dark:text-[#A1A1AA] ${className}`}
     >
-      <Clock className="w-[12px] h-[12px] stroke-[2.25]" />
+      <Clock className="w-[12.5px] h-[12.5px] stroke-[2.25]" />
       <span>{label || t.common.draft}</span>
     </span>
   );
@@ -571,7 +571,7 @@ export function DSFilterPills<T extends string>({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
-            className={`min-h-[44px] sm:min-h-[40px] px-3.5 rounded-full text-[13.5px] font-semibold transition-colors whitespace-nowrap flex items-center justify-center shrink-0 ${
+            className={`min-h-[44px] sm:min-h-[40px] px-3.5 rounded-full text-[14px] sm:text-[13.5px] font-semibold transition-colors whitespace-nowrap flex items-center justify-center shrink-0 ${
               isActive
                 ? 'bg-[#0145F2] text-[#FFFFFF] border border-[#0145F2] shadow-[0_2px_8px_rgba(1,69,242,0.25)]'
                 : 'bg-[#FFFFFF] dark:bg-[#171A20] text-[#111318] dark:text-[#E5E7EB] border border-[#E4E9F0] dark:border-[#262B32] shadow-[0_1px_4px_rgba(17,19,24,0.03)] dark:shadow-none hover:border-[#0145F2]/50'
@@ -625,19 +625,19 @@ export const DSPageHeader: React.FC<{
       {backTo && (
         <Link
           to={backTo}
-          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0145F2] dark:text-[#5CA2FF] hover:opacity-80"
+          className="inline-flex items-center gap-1.5 min-h-[40px] py-1 text-[13.5px] font-semibold text-[#0145F2] dark:text-[#5CA2FF] hover:opacity-80"
         >
-          <ArrowLeft className="w-3.5 h-3.5 stroke-[2.25]" />
+          <ArrowLeft className="w-4 h-4 stroke-[2.25]" />
           <span>{backLabel || t.common.back}</span>
         </Link>
       )}
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[28px] sm:text-[31px] leading-[1.12] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
+          <h1 className="text-[26px] min-[375px]:text-[28px] sm:text-[32px] leading-[1.14] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF]">
             {title}
           </h1>
           {subtitle && (
-            <p className="text-[14px] leading-[1.35] text-[#4B5563] dark:text-[#C4C9D1] mt-1">
+            <p className="text-[14.5px] leading-[1.42] text-[#4B5563] dark:text-[#C4C9D1] mt-1">
               {subtitle}
             </p>
           )}
@@ -667,14 +667,14 @@ export const DSSearchBar: React.FC<{
   const { t } = useLanguagePreference();
   return (
     <div className="flex items-center gap-2.5 pt-0.5">
-      <div className="flex-1 min-h-[44px] h-[44px] rounded-full px-3.5 bg-[#EDF2F8] dark:bg-[#161A20] border border-[#E2E8F0] dark:border-[#262B32] flex items-center gap-2.5">
-        <Search className="w-[17px] h-[17px] text-[#374151] dark:text-[#C4C9D1] stroke-[2] shrink-0" />
+      <div className="flex-1 min-h-[48px] sm:min-h-[46px] rounded-full px-4 bg-[#EDF2F8] dark:bg-[#161A20] border border-[#E2E8F0] dark:border-[#262B32] flex items-center gap-2.5">
+        <Search className="w-[18px] h-[18px] text-[#374151] dark:text-[#C4C9D1] stroke-[2] shrink-0" />
         <input
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder || t.common.searchPlaceholder}
-          className="w-full bg-transparent text-[14px] text-[#111318] dark:text-[#FFFFFF] placeholder:text-[#5A6270] dark:placeholder:text-[#B0B7C3] focus:outline-none"
+          className="w-full bg-transparent text-[16px] md:text-[14px] text-[#111318] dark:text-[#FFFFFF] placeholder:text-[#5A6270] dark:placeholder:text-[#B0B7C3] focus:outline-none"
         />
       </div>
       {onToggleFilter && (
@@ -682,7 +682,7 @@ export const DSSearchBar: React.FC<{
           type="button"
           onClick={onToggleFilter}
           aria-label="Toggle filter options"
-          className={`w-[44px] h-[44px] rounded-full flex items-center justify-center border transition-colors shrink-0 ${
+          className={`w-[48px] h-[48px] sm:w-[46px] sm:h-[46px] rounded-full flex items-center justify-center border transition-colors shrink-0 ${
             filterActive
               ? 'bg-[#0145F2] text-[#FFFFFF] border-[#0145F2]'
               : 'bg-[#F9FBFE] dark:bg-[#161A20] text-[#0145F2] dark:text-[#D1D5DB] border-[#E4E9F0] dark:border-[#262B32]'
@@ -729,7 +729,7 @@ export const DSSettingsRow: React.FC<{
         </div>
         <div className="min-w-0">
           <div
-            className={`text-[15px] font-semibold leading-snug truncate ${
+            className={`text-[15.5px] sm:text-[15px] font-semibold leading-snug truncate ${
               destructive
                 ? 'text-[#E5252A] dark:text-[#FF5C64]'
                 : 'text-[#111318] dark:text-[#FFFFFF]'
@@ -738,7 +738,7 @@ export const DSSettingsRow: React.FC<{
             {title}
           </div>
           {subtitle && (
-            <div className="text-[12px] text-[#5A606D] dark:text-[#A1A1AA] truncate mt-0.5">
+            <div className="text-[13px] text-[#5A606D] dark:text-[#A1A1AA] truncate mt-0.5">
               {subtitle}
             </div>
           )}
@@ -754,7 +754,7 @@ export const DSSettingsRow: React.FC<{
   );
 
   const rowClass =
-    'w-full min-h-[52px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F4F7FB] dark:hover:bg-[#1E232B] transition-colors';
+    'w-full min-h-[56px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F4F7FB] dark:hover:bg-[#1E232B] transition-colors';
 
   if (to) {
     return (
@@ -772,7 +772,7 @@ export const DSSettingsRow: React.FC<{
 };
 
 /**
- * 8. Standardized Floating Action Button
+ * 8. Standardized Floating Action Button (automatically yields when keyboard is open)
  */
 export const DSFAB: React.FC<{
   onClick: () => void;
@@ -783,7 +783,7 @@ export const DSFAB: React.FC<{
     onClick={onClick}
     aria-label={ariaLabel}
     title={ariaLabel}
-    className="fixed right-4 bottom-[calc(88px+env(safe-area-inset-bottom,0px))] sm:right-6 lg:right-8 lg:bottom-8 z-30 w-[56px] h-[56px] rounded-full bg-[#0145F2] hover:bg-[#0039CC] active:scale-95 text-[#FFFFFF] shadow-[0_8px_22px_rgba(1,69,242,0.42)] flex items-center justify-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0145F2]"
+    className="akarai-keyboard-hide no-print fixed right-4 bottom-[calc(88px+env(safe-area-inset-bottom,0px))] sm:right-6 lg:right-8 lg:bottom-8 z-30 w-[56px] h-[56px] rounded-full bg-[#0145F2] hover:bg-[#0039CC] active:scale-95 text-[#FFFFFF] shadow-[0_8px_22px_rgba(1,69,242,0.42)] flex items-center justify-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0145F2]"
   >
     <Plus className="w-7 h-7 stroke-[2.25]" />
   </button>

@@ -256,9 +256,9 @@ export const CommunicationCenterScreen: React.FC<{
             </div>
           </div>
 
-          <div className="space-y-3 text-[13px]">
+          <div className="space-y-3.5 text-[14px] md:text-[13.5px]">
             <div>
-              <label className="block text-[12px] font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1">
+              <label className="block text-[13px] font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1">
                 {t.commsMaintDocs.selectTenantLabel}
               </label>
               <select
@@ -269,7 +269,7 @@ export const CommunicationCenterScreen: React.FC<{
                   setCustomBodyOverride(null);
                   setShowEnglishTranslation(false);
                 }}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium focus:outline-none focus:border-[#0145F2]"
+                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-[14px] border border-[#E6ECF3] dark:border-[#262B31] bg-[#F5F7FA] dark:bg-[#1C1F26] text-[#111318] dark:text-[#FFFFFF] font-medium focus:outline-none focus:border-[#0145F2]"
               >
                 {tenants.map((tenant) => {
                   const langLabel = formatTenantLanguageBadge(
@@ -593,30 +593,30 @@ export const MaintenanceBoardScreen: React.FC<{
       <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2.5 sm:gap-3">
         <DSCard className="p-3.5 flex flex-col items-center text-center">
           <Wrench className="w-[20px] h-[20px] text-[#0145F2] stroke-[2]" />
-          <div className="text-[21px] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1">
+          <div className="text-[22px] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1">
             {maintenanceTickets.length}
           </div>
-          <div className="text-[11px] font-medium text-[#626A78] dark:text-[#98A1B2]">
+          <div className="text-[12.5px] font-medium text-[#626A78] dark:text-[#98A1B2]">
             {t.commsMaintDocs.totalRequestsLabel}
           </div>
         </DSCard>
 
         <DSCard className="p-3.5 flex flex-col items-center text-center">
           <Wrench className="w-[20px] h-[20px] text-[#D97706] stroke-[2]" />
-          <div className="text-[21px] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1">
+          <div className="text-[22px] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1">
             {openCount}
           </div>
-          <div className="text-[11px] font-medium text-[#626A78] dark:text-[#98A1B2]">
+          <div className="text-[12.5px] font-medium text-[#626A78] dark:text-[#98A1B2]">
             {t.commsMaintDocs.openActiveLabel}
           </div>
         </DSCard>
 
         <DSCard className="p-3.5 flex flex-col items-center text-center">
           <Wrench className="w-[20px] h-[20px] text-[#0FA958] stroke-[2]" />
-          <div className="text-[21px] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1">
+          <div className="text-[22px] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1">
             {resolvedCount}
           </div>
-          <div className="text-[11px] font-medium text-[#626A78] dark:text-[#98A1B2]">
+          <div className="text-[12.5px] font-medium text-[#626A78] dark:text-[#98A1B2]">
             {t.common.resolved}
           </div>
         </DSCard>

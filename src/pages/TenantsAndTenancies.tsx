@@ -396,15 +396,15 @@ export const TenantDirectoryScreen: React.FC<{
 
       {/* Search Bar + Filter Sliders Button */}
       <div className="flex items-center gap-2.5 pt-0.5">
-        <div className="flex-1 min-h-[44px] rounded-full px-3.5 bg-[#EDF2F8] dark:bg-[#161A20] border border-[#E2E8F0] dark:border-[#262B32] flex items-center gap-2.5">
-          <Search className="w-[17px] h-[17px] text-[#374151] dark:text-[#C4C9D1] stroke-[2] shrink-0" />
+        <div className="flex-1 min-h-[48px] rounded-full px-4 bg-[#EDF2F8] dark:bg-[#161A20] border border-[#E2E8F0] dark:border-[#262B32] flex items-center gap-2.5">
+          <Search className="w-[18px] h-[18px] text-[#374151] dark:text-[#C4C9D1] stroke-[2] shrink-0" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t.tenants.searchPlaceholder}
             aria-label={t.tenants.searchPlaceholder}
-            className="w-full bg-transparent text-[13.5px] text-[#111318] dark:text-[#FFFFFF] placeholder:text-[#5A6270] dark:placeholder:text-[#B0B7C3] focus:outline-none"
+            className="w-full bg-transparent text-[16px] md:text-[14px] text-[#111318] dark:text-[#FFFFFF] placeholder:text-[#5A6270] dark:placeholder:text-[#B0B7C3] focus:outline-none"
           />
         </div>
 
@@ -413,7 +413,7 @@ export const TenantDirectoryScreen: React.FC<{
           onClick={() => setShowFilterDrawer((prev) => !prev)}
           aria-label={t.tenants.docFilterHeading}
           aria-expanded={showFilterDrawer}
-          className={`w-[44px] h-[44px] rounded-full flex items-center justify-center border transition-colors shrink-0 ${
+          className={`w-[48px] h-[48px] rounded-full flex items-center justify-center border transition-colors shrink-0 ${
             showFilterDrawer || docFilter !== 'all'
               ? 'bg-[#0145F2] text-[#FFFFFF] border-[#0145F2]'
               : 'bg-[#F9FBFE] dark:bg-[#161A20] text-[#0145F2] dark:text-[#D1D5DB] border-[#E4E9F0] dark:border-[#262B32]'
@@ -464,7 +464,7 @@ export const TenantDirectoryScreen: React.FC<{
                 key={item.id}
                 type="button"
                 onClick={() => setDocFilter(item.id)}
-                className={`min-h-[36px] px-3 py-1 rounded-full text-[11.5px] font-medium border transition-colors ${
+                className={`min-h-[44px] px-3.5 py-1.5 rounded-full text-[13px] font-medium border transition-colors ${
                   docFilter === item.id
                     ? 'bg-[#0145F2] text-white border-[#0145F2]'
                     : 'bg-white dark:bg-[#111318] text-[#4B5563] dark:text-[#A1A1AA] border-[#E4E9F0] dark:border-[#262B32]'
@@ -481,10 +481,10 @@ export const TenantDirectoryScreen: React.FC<{
       {visibleTenants.length === 0 ? (
         <div className="rounded-[20px] p-6 bg-[#F9FBFE] dark:bg-[#171A1F] border border-[#E6ECF3] dark:border-[#262B31] text-center space-y-2.5">
           <Users className="w-7 h-7 text-[#0145F2] mx-auto" />
-          <div className="text-sm font-bold text-[#111318] dark:text-[#FFFFFF]">
+          <div className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
             {t.tenants.noMatchTitle}
           </div>
-          <div className="flex items-center justify-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             {(statusFilter !== 'all' || docFilter !== 'all' || search) && (
               <button
                 type="button"
@@ -493,7 +493,7 @@ export const TenantDirectoryScreen: React.FC<{
                   setDocFilter('all');
                   setSearch('');
                 }}
-                className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#0145F2] text-white text-xs font-semibold"
+                className="min-h-[44px] px-5 py-2 rounded-full bg-[#0145F2] text-white text-[13.5px] font-semibold"
               >
                 {t.tenants.resetFiltersBtn}
               </button>
@@ -501,7 +501,7 @@ export const TenantDirectoryScreen: React.FC<{
             <button
               type="button"
               onClick={() => onOpenQuickAdd('tenant')}
-              className="min-h-[40px] px-4 py-1.5 rounded-full border border-[#E4E9F0] dark:border-[#262B32] text-xs font-semibold text-[#111318] dark:text-white"
+              className="min-h-[44px] px-5 py-2 rounded-full border border-[#E4E9F0] dark:border-[#262B32] text-[13.5px] font-semibold text-[#111318] dark:text-white"
             >
               {t.tenants.addTenantBtn}
             </button>
@@ -1093,19 +1093,19 @@ export const TenantProfileScreen: React.FC<{
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setPreviewOpen((prev) => !prev)}
-                className="min-h-[36px] px-2.5 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1E222A] border border-[#E6ECF3] dark:border-[#262B31] text-[11.5px] font-semibold text-[#111318] dark:text-white inline-flex items-center gap-1"
+                className="min-h-[44px] px-3.5 rounded-[12px] bg-[#F5F7FA] dark:bg-[#1E222A] border border-[#E6ECF3] dark:border-[#262B31] text-[13px] font-semibold text-[#111318] dark:text-white inline-flex items-center gap-1.5"
               >
-                <Eye className="w-3.5 h-3.5 text-[#0145F2] dark:text-[#5CA2FF]" />
+                <Eye className="w-4 h-4 text-[#0145F2] dark:text-[#5CA2FF]" />
                 <span>{previewOpen ? 'Hide Preview' : 'Preview'}</span>
               </button>
               <button
                 type="button"
                 onClick={langEditorOpen ? () => setLangEditorOpen(false) : openInlineLangEditor}
-                className="min-h-[36px] px-2.5 rounded-[10px] bg-[#E7F0FF] dark:bg-[#132247] text-[11.5px] font-semibold text-[#0145F2] dark:text-[#5CA2FF]"
+                className="min-h-[44px] px-3.5 rounded-[12px] bg-[#E7F0FF] dark:bg-[#132247] text-[13px] font-semibold text-[#0145F2] dark:text-[#5CA2FF]"
               >
                 {langEditorOpen ? 'Cancel' : 'Change'}
               </button>
@@ -1341,10 +1341,10 @@ export const TenantProfileScreen: React.FC<{
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4">
           <form
             onSubmit={handleSaveEdit}
-            className="w-full sm:max-w-[540px] max-h-[90dvh] overflow-y-auto rounded-t-[26px] sm:rounded-[26px] bg-[#FFFFFF] dark:bg-[#171A1F] border-t sm:border border-[#E6ECF3] dark:border-[#262B31] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-3.5 text-xs"
+            className="w-full sm:max-w-[540px] max-h-[90dvh] rounded-t-[26px] sm:rounded-[26px] bg-[#FFFFFF] dark:bg-[#171A1F] border-t sm:border border-[#E6ECF3] dark:border-[#262B31] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-3.5 text-[14.5px] sm:text-[13.5px] akarai-scroll-y akarai-modal-keyboard-pad akarai-sheet-enter"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-[16px] font-bold text-[#111318] dark:text-white">
+              <h3 className="text-[17px] font-bold text-[#111318] dark:text-white">
                 Edit Tenant Details
               </h3>
               <button

@@ -59,6 +59,7 @@ import {
   togglePinClipboardSnippet,
 } from './textEditingEngine';
 import { useLanguagePreference } from '../components/DesignSystem';
+import { useViewportAndKeyboard } from '../hooks/useViewportAndKeyboard';
 
 type KeyboardPanelMode = 'keys' | 'clipboard' | 'settings';
 
@@ -96,6 +97,11 @@ export const AkaraiKeyboard: React.FC<{
   onNotify?: (msg: string) => void;
 }> = ({ onNotify }) => {
   const { t } = useLanguagePreference();
+  const viewport = useViewportAndKeyboard(false);
+  const isDesktopPhysicalKeyboard = viewport.isDesktop && !viewport.isCoarsePointer;
+  const isDesktopPhysicalKeyboardRef = useRef(isDesktopPhysicalKeyboard);
+  isDesktopPhysicalKeyboardRef.current = isDesktopPhysicalKeyboard;
+
   const [prefs, setPrefs] = useState<KeyboardPreferences>(() =>
     loadKeyboardPreferences()
   );
@@ -129,6 +135,7 @@ export const AkaraiKeyboard: React.FC<{
   const backspaceIntervalRef = useRef<number | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
   const keyboardContainerRef = useRef<HTMLDivElement | null>(null);
+  const keyboardDockRef = useRef<HTMLDivElement | null>(null);
 
   // Sync preferences when updated from Settings screen
   useEffect(() => {
@@ -155,10 +162,77 @@ export const AkaraiKeyboard: React.FC<{
     []
   );
 
-  // Manage inputMode="none" on active element when Akarai Keyboard is active
+  // Synchronize measured keyboard height & open state to document CSS variables so bottom nav,
+  // FAB, main scroll clearance, and open modals adapt cleanly without static dead-space divs.
+  const isKeyboardDockedOpen = Boolean(isVisible && prefs.enabled && activeElement);
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+
+    const resetVars = () => {
+      document.body.dataset.akaraiKeyboardOpen = 'false';
+      document.documentElement.style.setProperty('--akarai-keyboard-height', '0px');
+    };
+
+    if (!isKeyboardDockedOpen) {
+      resetVars();
+      return;
+    }
+
+    document.body.dataset.akaraiKeyboardOpen = 'true';
+
+    const syncHeight = () => {
+      const dockEl = keyboardDockRef.current;
+      if (!dockEl) return;
+      const measured = Math.ceil(dockEl.getBoundingClientRect().height);
+      if (measured > 0) {
+        document.documentElement.style.setProperty(
+          '--akarai-keyboard-height',
+          `${measured}px`
+        );
+      }
+    };
+
+    syncHeight();
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && keyboardDockRef.current) {
+      observer = new ResizeObserver(syncHeight);
+      observer.observe(keyboardDockRef.current);
+    }
+
+    // Ensure active input stays clearly visible above the newly docked keyboard
+    const scrollTimer = window.setTimeout(() => {
+      if (!activeElement) return;
+      try {
+        const rect = activeElement.getBoundingClientRect();
+        const dockHeight = keyboardDockRef.current?.getBoundingClientRect().height || 260;
+        const visibleTop = 76;
+        const visibleBottom = window.innerHeight - dockHeight - 20;
+        if (rect.bottom > visibleBottom || rect.top < visibleTop) {
+          activeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      } catch {
+        // ignore
+      }
+    }, 90);
+
+    return () => {
+      window.clearTimeout(scrollTimer);
+      observer?.disconnect();
+      resetVars();
+    };
+  }, [isKeyboardDockedOpen, activeElement, panelMode, toolbarExpanded, prefs.keyboardSize]);
+
+  // Manage inputMode="none" on active element ONLY on touch/mobile devices when custom keyboard is visible
+  // so native mobile keyboard & custom keyboard never appear simultaneously, while desktop keeps native input.
   useEffect(() => {
     if (!activeElement) return;
-    if (prefs.enabled && prefs.preferredInputMode === 'akarai' && isVisible) {
+    const shouldSuppressNativeKb =
+      prefs.enabled &&
+      prefs.preferredInputMode === 'akarai' &&
+      isVisible &&
+      !isDesktopPhysicalKeyboard;
+
+    if (shouldSuppressNativeKb) {
       if (!activeElement.hasAttribute('data-orig-inputmode')) {
         activeElement.setAttribute(
           'data-orig-inputmode',
@@ -174,9 +248,24 @@ export const AkaraiKeyboard: React.FC<{
         activeElement.removeAttribute('inputmode');
       }
     }
-  }, [activeElement, prefs.enabled, prefs.preferredInputMode, isVisible]);
 
-  // Listen for focusin across the app to attach to supported text fields
+    return () => {
+      const orig = activeElement.getAttribute('data-orig-inputmode');
+      if (orig) {
+        activeElement.setAttribute('inputmode', orig);
+      } else {
+        activeElement.removeAttribute('inputmode');
+      }
+    };
+  }, [
+    activeElement,
+    prefs.enabled,
+    prefs.preferredInputMode,
+    isVisible,
+    isDesktopPhysicalKeyboard,
+  ]);
+
+  // Listen for focusin / focusout across the app to attach/detach cleanly
   useEffect(() => {
     const handleFocusIn = (e: FocusEvent) => {
       const target = e.target as HTMLElement | null;
@@ -199,17 +288,15 @@ export const AkaraiKeyboard: React.FC<{
         setJustTypedFidelBase(false);
 
         const currentPrefs = loadKeyboardPreferences();
-        if (currentPrefs.enabled && currentPrefs.preferredInputMode === 'akarai') {
+        // On desktop with a physical keyboard, do NOT auto-pop the touch keyboard;
+        // instead expose the discreet optional pill so physical typing is never obstructed.
+        if (
+          currentPrefs.enabled &&
+          currentPrefs.preferredInputMode === 'akarai' &&
+          !isDesktopPhysicalKeyboardRef.current
+        ) {
           setIsVisible(true);
           setPanelMode('keys');
-          // Auto-scroll active field into view above the keyboard dock
-          window.setTimeout(() => {
-            try {
-              inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            } catch {
-              // ignore
-            }
-          }, 80);
         }
       } else if (
         target.tagName === 'INPUT' ||
@@ -222,9 +309,39 @@ export const AkaraiKeyboard: React.FC<{
       }
     };
 
+    const handleFocusOut = (e: FocusEvent) => {
+      const nextTarget = e.relatedTarget as HTMLElement | null;
+      if (
+        nextTarget &&
+        keyboardContainerRef.current &&
+        keyboardContainerRef.current.contains(nextTarget)
+      ) {
+        return;
+      }
+      window.setTimeout(() => {
+        const currentActive = document.activeElement as HTMLElement | null;
+        if (
+          currentActive &&
+          keyboardContainerRef.current &&
+          keyboardContainerRef.current.contains(currentActive)
+        ) {
+          return;
+        }
+        if (
+          !currentActive ||
+          (currentActive.tagName !== 'INPUT' && currentActive.tagName !== 'TEXTAREA')
+        ) {
+          setIsVisible(false);
+          setActiveElement(null);
+        }
+      }, 120);
+    };
+
     document.addEventListener('focusin', handleFocusIn, true);
+    document.addEventListener('focusout', handleFocusOut, true);
     return () => {
       document.removeEventListener('focusin', handleFocusIn, true);
+      document.removeEventListener('focusout', handleFocusOut, true);
     };
   }, []);
 
@@ -562,7 +679,8 @@ export const AkaraiKeyboard: React.FC<{
     );
   };
 
-  // Floating pill when user is focused in a supported text field but using Device Keyboard
+  // Discreet floating pill when focused in a supported text field on desktop (physical keyboard priority)
+  // OR on mobile when user switched to Device Keyboard / hid the In-App Keyboard
   if (
     activeElement &&
     prefs.enabled &&
@@ -571,17 +689,19 @@ export const AkaraiKeyboard: React.FC<{
     return (
       <div
         ref={keyboardContainerRef}
-        className="fixed bottom-[calc(88px+env(safe-area-inset-bottom,0px))] left-4 sm:left-6 lg:left-[304px] xl:left-[320px] lg:bottom-8 z-50 pointer-events-none flex justify-start"
+        style={{ bottom: 'calc(var(--akarai-vv-bottom, 0px) + 12px)' }}
+        className="no-print fixed left-4 sm:left-6 lg:left-[304px] xl:left-[320px] z-[65] pointer-events-none flex justify-start"
       >
         <button
           type="button"
           onMouseDown={(e) => e.preventDefault()}
           onClick={handleSwitchToAkaraiKeyboard}
-          className="pointer-events-auto min-h-[44px] px-3.5 rounded-full bg-[#FFFFFF] dark:bg-[#161920] border border-[#0145F2] text-[#0145F2] dark:text-[#68A2FF] shadow-[0_6px_20px_rgba(1,69,242,0.22)] flex items-center gap-2 text-[12.5px] font-bold transition-transform active:scale-95"
+          className="pointer-events-auto min-h-[44px] px-4 rounded-full bg-[#FFFFFF]/95 dark:bg-[#161920]/95 backdrop-blur-md border border-[#0145F2] text-[#0145F2] dark:text-[#68A2FF] shadow-[0_6px_20px_rgba(1,69,242,0.22)] flex items-center gap-2 text-[13px] font-bold transition-transform active:scale-95"
         >
           <KeyboardIcon className="w-4 h-4 stroke-[2.2]" />
           <span>
-            In-App Keyboard ({KEYBOARD_LANGUAGES.find((l) => l.id === prefs.activeLanguage)?.shortLabel || 'EN'})
+            {isDesktopPhysicalKeyboard ? 'Multilingual Keyboard' : 'In-App Keyboard'} (
+            {KEYBOARD_LANGUAGES.find((l) => l.id === prefs.activeLanguage)?.shortLabel || 'EN'})
           </span>
         </button>
       </div>
@@ -596,22 +716,26 @@ export const AkaraiKeyboard: React.FC<{
     KEYBOARD_LANGUAGES.find((l) => l.id === prefs.activeLanguage) ||
     KEYBOARD_LANGUAGES[0];
 
-  const keyHeightClass =
-    prefs.keyboardSize === 'compact'
-      ? 'h-[38px]'
+  // Compact vertical key sizing automatically in short/landscape viewports so the input remains visible
+  const keyHeightClass = viewport.isCompactHeight
+    ? 'h-[36px]'
+    : prefs.keyboardSize === 'compact'
+      ? 'h-[40px]'
       : prefs.keyboardSize === 'large'
-        ? 'h-[48px]'
-        : 'h-[43px]';
+        ? 'h-[50px]'
+        : 'h-[45px] sm:h-[46px]';
+
+  const rowGapClass = viewport.isCompactHeight ? 'space-y-1' : 'space-y-1.5 sm:space-y-2';
 
   const renderLatinRows = (rows: string[][]) => (
-    <div className="space-y-2 pt-0.5">
+    <div className={`${rowGapClass} pt-0.5`}>
       {rows.map((row, rowIdx) => {
         const isLastRow = rowIdx === rows.length - 1;
         return (
           <div
             key={rowIdx}
-            className={`flex items-center justify-center gap-[5px] ${
-              rowIdx === 1 && rows[1].length === 9 ? 'px-3' : ''
+            className={`flex items-center justify-center gap-[4px] min-[375px]:gap-[5px] sm:gap-[6px] ${
+              rowIdx === 1 && rows[1].length === 9 ? 'px-[4%]' : ''
             }`}
           >
             {isLastRow && (
@@ -620,14 +744,14 @@ export const AkaraiKeyboard: React.FC<{
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleShiftPress}
                 aria-label={`Shift (${shiftMode})`}
-                className={`${keyHeightClass} w-[44px] rounded-[11px] flex items-center justify-center border transition-colors shrink-0 ${
+                className={`${keyHeightClass} w-[13%] min-w-[42px] max-w-[64px] rounded-[10px] flex items-center justify-center border transition-colors shrink-0 ${
                   shiftMode !== 'off'
                     ? 'bg-[#0145F2] text-[#FFFFFF] border-[#0145F2]'
                     : 'bg-[#E2E8F0] dark:bg-[#232831] text-[#111318] dark:text-[#FFFFFF] border-[#D5DFEC] dark:border-[#2E3540]'
                 }`}
               >
                 <ArrowUp
-                  className={`w-[19px] h-[19px] stroke-[2.3] ${
+                  className={`w-[20px] h-[20px] stroke-[2.3] ${
                     shiftMode === 'caps' ? 'underline' : ''
                   }`}
                 />
@@ -647,7 +771,7 @@ export const AkaraiKeyboard: React.FC<{
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => handleInsertText(displayChar)}
-                  className={`${keyHeightClass} flex-1 min-w-[26px] max-w-[54px] rounded-[11px] bg-[#FFFFFF] dark:bg-[#1B1F26] hover:bg-[#F5F8FC] dark:hover:bg-[#242933] active:bg-[#0145F2] active:text-[#FFFFFF] border border-[#E1E7F0] dark:border-[#2A303B] shadow-[0_1px_2px_rgba(17,19,24,0.06)] dark:shadow-none text-[17px] font-semibold text-[#111318] dark:text-[#FFFFFF] flex items-center justify-center select-none transition-colors`}
+                  className={`${keyHeightClass} flex-1 min-w-0 rounded-[10px] bg-[#FFFFFF] dark:bg-[#1B1F26] hover:bg-[#F5F8FC] dark:hover:bg-[#242933] active:bg-[#0145F2] active:text-[#FFFFFF] border border-[#E1E7F0] dark:border-[#2A303B] shadow-[0_1px_2px_rgba(17,19,24,0.06)] dark:shadow-none text-[18px] sm:text-[18.5px] font-semibold text-[#111318] dark:text-[#FFFFFF] flex items-center justify-center select-none transition-colors`}
                 >
                   {displayChar}
                 </button>
@@ -669,9 +793,9 @@ export const AkaraiKeyboard: React.FC<{
                 }}
                 onTouchEnd={stopBackspaceRepeat}
                 aria-label="Backspace"
-                className={`${keyHeightClass} w-[44px] rounded-[11px] bg-[#E2E8F0] dark:bg-[#232831] active:bg-[#CBD5E1] dark:active:bg-[#313846] text-[#111318] dark:text-[#FFFFFF] border border-[#D5DFEC] dark:border-[#2E3540] flex items-center justify-center shrink-0`}
+                className={`${keyHeightClass} w-[13%] min-w-[42px] max-w-[64px] rounded-[10px] bg-[#E2E8F0] dark:bg-[#232831] active:bg-[#CBD5E1] dark:active:bg-[#313846] text-[#111318] dark:text-[#FFFFFF] border border-[#D5DFEC] dark:border-[#2E3540] flex items-center justify-center shrink-0`}
               >
-                <Delete className="w-[19px] h-[19px] stroke-[2.1]" />
+                <Delete className="w-[20px] h-[20px] stroke-[2.1]" />
               </button>
             )}
           </div>
@@ -775,27 +899,27 @@ export const AkaraiKeyboard: React.FC<{
   };
 
   return (
-    <>
-      {/* Spacer so bottom of page can scroll above the docked keyboard */}
-      <div className="h-[290px] w-full shrink-0" aria-hidden="true" />
-
+    <div
+      ref={keyboardContainerRef}
+      role="region"
+      aria-label="In-App Multilingual Keyboard"
+      style={{ bottom: 'var(--akarai-vv-bottom, 0px)' }}
+      onMouseDown={(e) => {
+        // Prevent clicking keyboard chrome from blurring the active text input
+        e.preventDefault();
+      }}
+      className="no-print fixed left-0 right-0 lg:left-[276px] xl:left-[292px] z-[60] flex justify-center pointer-events-none"
+    >
       <div
-        ref={keyboardContainerRef}
-        role="region"
-        aria-label="In-App Multilingual Keyboard"
-        onMouseDown={(e) => {
-          // Prevent clicking keyboard chrome from blurring the active text input
-          e.preventDefault();
-        }}
-        className="fixed bottom-0 left-0 right-0 lg:left-[276px] xl:left-[292px] z-[60] flex justify-center pointer-events-none pb-safe"
+        ref={keyboardDockRef}
+        className="relative pointer-events-auto w-full lg:max-w-[680px] rounded-t-[20px] lg:rounded-t-[24px] bg-[#EDF1F6] dark:bg-[#0E1014] border-t lg:border-x border-[#DCE3EE] dark:border-[#232832] shadow-[0_-10px_32px_rgba(17,19,24,0.18)] dark:shadow-[0_-12px_36px_rgba(0,0,0,0.88)] px-1.5 min-[375px]:px-2 sm:px-3.5 pt-2 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] px-safe transition-colors select-none akarai-sheet-enter"
       >
-        <div className="pointer-events-auto w-full max-w-[640px] rounded-t-[26px] bg-[#EDF1F6] dark:bg-[#0E1014] border-t sm:border-x border-[#DCE3EE] dark:border-[#232832] shadow-[0_-10px_32px_rgba(17,19,24,0.16)] dark:shadow-[0_-12px_36px_rgba(0,0,0,0.85)] px-2.5 sm:px-4 pt-2.5 pb-3 transition-colors select-none">
-          {/* Key press preview floating indicator */}
-          {previewKeyLabel && (
-            <div className="fixed bottom-[275px] left-1/2 -translate-x-1/2 z-[70] px-4 py-1.5 rounded-full bg-[#0145F2] text-[#FFFFFF] text-[16px] font-bold shadow-lg pointer-events-none">
-              {previewKeyLabel}
-            </div>
-          )}
+        {/* Key press preview floating indicator anchored cleanly above keyboard dock */}
+        {previewKeyLabel && (
+          <div className="absolute -top-11 left-1/2 -translate-x-1/2 z-[70] px-4 py-1.5 rounded-full bg-[#0145F2] text-[#FFFFFF] text-[17px] font-bold shadow-lg pointer-events-none">
+            {previewKeyLabel}
+          </div>
+        )}
 
           {/* 1. Top Language Selector & Utility Toolbar Bar (1:1 match with screenshot) */}
           <div className="flex items-center justify-between gap-1.5 pb-2">
@@ -805,13 +929,13 @@ export const AkaraiKeyboard: React.FC<{
               onClick={() => setToolbarExpanded((prev) => !prev)}
               aria-label="Toggle keyboard toolbar actions"
               title="Keyboard tools (Clipboard, Settings, Device Keyboard)"
-              className={`w-[38px] h-[34px] rounded-full flex items-center justify-center border transition-colors shrink-0 ${
+              className={`w-[40px] h-[40px] rounded-full flex items-center justify-center border transition-colors shrink-0 ${
                 toolbarExpanded || panelMode !== 'keys'
                   ? 'bg-[#0145F2] text-[#FFFFFF] border-[#0145F2]'
                   : 'bg-[#DCEBFF] dark:bg-[#162238] text-[#0145F2] dark:text-[#FFFFFF] border-[#0145F2]/40'
               }`}
             >
-              <KeyboardIcon className="w-[18px] h-[18px] stroke-[2.2]" />
+              <KeyboardIcon className="w-[19px] h-[19px] stroke-[2.2]" />
             </button>
 
             {/* Center: 4 Language Mode Pills (EN, አማ, ትግ, OR) */}
@@ -833,7 +957,7 @@ export const AkaraiKeyboard: React.FC<{
                       setPanelMode('keys');
                       handleSwitchLanguage(lang.id);
                     }}
-                    className={`h-[34px] rounded-full text-[13.5px] font-bold transition-colors flex items-center justify-center ${
+                    className={`h-[40px] rounded-full text-[14px] font-bold transition-colors flex items-center justify-center ${
                       isSelected
                         ? 'bg-[#0145F2] text-[#FFFFFF] border border-[#0145F2] shadow-[0_2px_8px_rgba(1,69,242,0.3)]'
                         : 'bg-[#FFFFFF] dark:bg-[#181C23] text-[#111318] dark:text-[#E5E7EB] border border-[#E1E7F0] dark:border-[#2A303B]'
@@ -855,13 +979,13 @@ export const AkaraiKeyboard: React.FC<{
               }
               aria-label="Open Clipboard Manager"
               title="Clipboard Manager"
-              className={`w-[34px] h-[34px] rounded-full flex items-center justify-center border transition-colors shrink-0 ${
+              className={`w-[40px] h-[40px] rounded-full flex items-center justify-center border transition-colors shrink-0 ${
                 panelMode === 'clipboard'
                   ? 'bg-[#0145F2] text-[#FFFFFF] border-[#0145F2]'
                   : 'bg-[#FFFFFF] dark:bg-[#181C23] text-[#111318] dark:text-[#E5E7EB] border-[#E1E7F0] dark:border-[#2A303B]'
               }`}
             >
-              <Clipboard className="w-[15px] h-[15px] stroke-[2.1]" />
+              <Clipboard className="w-[17px] h-[17px] stroke-[2.1]" />
             </button>
 
             <button
@@ -869,9 +993,9 @@ export const AkaraiKeyboard: React.FC<{
               onClick={() => setIsVisible(false)}
               aria-label="Hide keyboard"
               title="Hide keyboard"
-              className="w-[34px] h-[34px] rounded-full bg-[#FFFFFF] dark:bg-[#181C23] text-[#111318] dark:text-[#E5E7EB] border border-[#E1E7F0] dark:border-[#2A303B] flex items-center justify-center shrink-0"
+              className="w-[40px] h-[40px] rounded-full bg-[#FFFFFF] dark:bg-[#181C23] text-[#111318] dark:text-[#E5E7EB] border border-[#E1E7F0] dark:border-[#2A303B] flex items-center justify-center shrink-0"
             >
-              <ChevronDown className="w-[17px] h-[17px] stroke-[2.2]" />
+              <ChevronDown className="w-[19px] h-[19px] stroke-[2.2]" />
             </button>
           </div>
 
@@ -1436,16 +1560,15 @@ export const AkaraiKeyboard: React.FC<{
                   type="button"
                   onClick={handleEnterOrNext}
                   aria-label="Enter or Next Field"
-                  className="h-[44px] w-[52px] rounded-full bg-[#0145F2] hover:bg-[#0039CC] active:scale-95 text-[#FFFFFF] shadow-[0_3px_10px_rgba(1,69,242,0.35)] flex items-center justify-center shrink-0 transition-transform"
+                  className="h-[46px] w-[54px] rounded-full bg-[#0145F2] hover:bg-[#0039CC] active:scale-95 text-[#FFFFFF] shadow-[0_3px_10px_rgba(1,69,242,0.35)] flex items-center justify-center shrink-0 transition-transform"
                 >
                   <ArrowRight className="w-[21px] h-[21px] stroke-[2.4]" />
                 </button>
               </div>
             </>
           )}
-        </div>
       </div>
-    </>
+    </div>
   );
 };
 
@@ -1591,7 +1714,7 @@ export const AkaraiKeyboardSettingsSection: React.FC<{
 
       {/* Interactive Keyboard Sandbox Field */}
       <div>
-        <label className="block text-[12px] font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1">
+        <label className="block text-[13px] font-semibold text-[#626A78] dark:text-[#98A1B2] mb-1.5">
           {t.keyboardSettings.tryKeyboardLabel}
         </label>
         <input
@@ -1599,7 +1722,7 @@ export const AkaraiKeyboardSettingsSection: React.FC<{
           value={testText}
           onChange={(e) => setTestText(e.target.value)}
           placeholder={t.keyboardSettings.tryKeyboardPlaceholder}
-          className="w-full min-h-[42px] px-3.5 py-2 rounded-[14px] border border-[#0145F2]/50 bg-[#F5F7FA] dark:bg-[#1C1F26] text-[14px] text-[#111318] dark:text-[#FFFFFF] focus:outline-none focus:border-[#0145F2]"
+          className="w-full min-h-[46px] px-3.5 py-2.5 rounded-[14px] border border-[#0145F2]/50 bg-[#F5F7FA] dark:bg-[#1C1F26] text-[16px] md:text-[14.5px] text-[#111318] dark:text-[#FFFFFF] focus:outline-none focus:border-[#0145F2]"
         />
       </div>
 

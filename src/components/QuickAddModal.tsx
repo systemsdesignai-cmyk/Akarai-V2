@@ -1121,12 +1121,12 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={contextualMenuConfig.menuTitle}
-        className="w-full sm:max-w-[560px] rounded-t-[28px] sm:rounded-[28px] bg-[#F6F8FC] dark:bg-[#171C23] border-t sm:border border-[#E4E9F2] dark:border-[#272E38] max-h-[92dvh] sm:max-h-[88dvh] pb-safe sm:pb-0 flex flex-col overflow-hidden shadow-2xl"
+        className="w-full sm:max-w-[580px] rounded-t-[28px] sm:rounded-[28px] bg-[#F6F8FC] dark:bg-[#171C23] border-t sm:border border-[#E4E9F2] dark:border-[#272E38] max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl akarai-sheet-enter"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sm:hidden w-[42px] h-[4px] rounded-full bg-[#94A3B8]/80 dark:bg-[#525B68] mx-auto mt-3" />
+        <div className="sm:hidden w-[42px] h-[4px] rounded-full bg-[#94A3B8]/80 dark:bg-[#525B68] mx-auto mt-3 shrink-0" />
 
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#E4E9F2] dark:border-[#272E38]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[#E4E9F2] dark:border-[#272E38] shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -1138,16 +1138,16 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             </button>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-[16px] font-bold text-[#111318] dark:text-[#FFFFFF] truncate">
+                <h2 className="text-[17px] font-bold text-[#111318] dark:text-[#FFFFFF] truncate">
                   {contextualMenuConfig.menuTitle}
                 </h2>
                 {screenContext.contextLabel && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#68A2FF] text-[10.5px] font-bold truncate max-w-[160px]">
+                  <span className="px-2 py-0.5 rounded-full bg-[#E7F0FF] dark:bg-[#132247] text-[#0145F2] dark:text-[#68A2FF] text-[11px] font-bold truncate max-w-[160px]">
                     {screenContext.contextLabel}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[#4B5563] dark:text-[#B8C0CC] truncate">
+              <p className="text-[12px] text-[#4B5563] dark:text-[#B8C0CC] truncate">
                 {t.quickActions.offlinePersistHint}
               </p>
             </div>
@@ -1163,7 +1163,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         </div>
 
         {/* Interactive Tab Selector */}
-        <div className="flex items-center gap-1.5 px-4 py-2 bg-[#EDF1F7] dark:bg-[#12161C] border-b border-[#E4E9F2] dark:border-[#272E38] overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 px-4 py-2.5 bg-[#EDF1F7] dark:bg-[#12161C] border-b border-[#E4E9F2] dark:border-[#272E38] overflow-x-auto no-scrollbar shrink-0">
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -1172,7 +1172,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 setActiveTab(tab.id);
                 setErrorMsg(null);
               }}
-              className={`min-h-[36px] px-3 text-xs font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2] ${
+              className={`min-h-[40px] px-3.5 text-[13.5px] font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2] ${
                 activeTab === tab.id
                   ? 'bg-[#0145F2] text-white'
                   : 'bg-[#FFFFFF] dark:bg-[#1E242D] text-[#4B5563] dark:text-[#B8C0CC] border border-[#E4E9F2] dark:border-[#2B333F]'
@@ -1183,11 +1183,11 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           ))}
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 overflow-y-auto space-y-3.5 text-xs">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-5 akarai-scroll-y akarai-modal-keyboard-pad space-y-4 text-[14.5px] sm:text-[13.5px]">
           {errorMsg && (
             <div
               role="alert"
-              className="p-3 rounded-xl bg-[#FDECEE] dark:bg-[#331A1E] border border-[#F9D7DB] dark:border-[#4C2329] text-xs text-[#E5252A] dark:text-[#F85A5A]"
+              className="p-3.5 rounded-xl bg-[#FDECEE] dark:bg-[#331A1E] border border-[#F9D7DB] dark:border-[#4C2329] text-[13.5px] text-[#E5252A] dark:text-[#F85A5A]"
             >
               {errorMsg}
             </div>
@@ -2604,7 +2604,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                     setActiveTab(originMenu);
                   }
                 }}
-                className="flex-1 h-[46px] rounded-[14px] bg-[#E8EFFA] dark:bg-[#262C36] text-[#0145F2] dark:text-[#E5E7EB] text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
+                className="flex-1 min-h-[48px] px-4 rounded-[14px] bg-[#E8EFFA] dark:bg-[#262C36] text-[#0145F2] dark:text-[#E5E7EB] text-[14.5px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
               >
                 {t.common.back}
               </button>
@@ -2612,7 +2612,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 <button
                   type="button"
                   onClick={handleTenantStepNext}
-                  className="flex-2 h-[46px] px-5 rounded-[14px] bg-[#0145F2] hover:bg-[#0139C9] text-white text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
+                  className="flex-2 min-h-[48px] px-5 rounded-[14px] bg-[#0145F2] hover:bg-[#0139C9] text-white text-[14.5px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
                 >
                   {tenStep === 1 ? 'Next: Rental Details →' : 'Next: Review & Confirm →'}
                 </button>
@@ -2620,7 +2620,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-2 h-[46px] px-5 rounded-[14px] bg-[#0145F2] hover:bg-[#0139C9] text-white text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2] disabled:opacity-60"
+                  className="flex-2 min-h-[48px] px-5 rounded-[14px] bg-[#0145F2] hover:bg-[#0139C9] text-white text-[14.5px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2] disabled:opacity-60"
                 >
                   {submitting ? t.common.saving : 'Confirm & Save Tenant'}
                 </button>
@@ -2631,14 +2631,14 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab(originMenu)}
-                className="flex-1 h-[46px] rounded-[14px] bg-[#E8EFFA] dark:bg-[#262C36] text-[#0145F2] dark:text-[#E5E7EB] text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
+                className="flex-1 min-h-[48px] px-4 rounded-[14px] bg-[#E8EFFA] dark:bg-[#262C36] text-[#0145F2] dark:text-[#E5E7EB] text-[14.5px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2]"
               >
                 {t.common.back}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex-2 h-[46px] px-5 rounded-[14px] bg-[#0145F2] hover:bg-[#0139C9] text-white text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2] disabled:opacity-60"
+                className="flex-2 min-h-[48px] px-5 rounded-[14px] bg-[#0145F2] hover:bg-[#0139C9] text-white text-[14.5px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0145F2] disabled:opacity-60"
               >
                 {submitting ? t.common.saving : t.common.saveRecord}
               </button>

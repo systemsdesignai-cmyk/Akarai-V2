@@ -168,50 +168,50 @@ export const FinancialDashboardScreen: React.FC<{
 
       {/* Summary KPI Grid (2-col mobile/tablet, 4-col desktop) */}
       <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-        <DSCard className="p-3.5">
-          <div className="text-[11.5px] font-medium text-[#626A78] dark:text-[#98A1B2]">
+        <DSCard className="p-4">
+          <div className="text-[12.5px] font-medium text-[#626A78] dark:text-[#98A1B2]">
             {t.financialsReportsSettings.accruedExpectedRentLabel}
           </div>
-          <div className="text-[18px] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1">
+          <div className="text-[19px] font-bold tracking-[-0.02em] text-[#111318] dark:text-[#FFFFFF] mt-1">
             {formatZAR(expectedAccruedRentCents)}
           </div>
-          <div className="text-[11px] text-[#626A78] dark:text-[#8E96A4] mt-0.5">
+          <div className="text-[12px] text-[#626A78] dark:text-[#8E96A4] mt-0.5">
             {t.financialsReportsSettings.billedNetWaiversSub}
           </div>
         </DSCard>
 
-        <DSCard className="p-3.5">
-          <div className="text-[11.5px] font-medium text-[#626A78] dark:text-[#98A1B2]">
+        <DSCard className="p-4">
+          <div className="text-[12.5px] font-medium text-[#626A78] dark:text-[#98A1B2]">
             {t.financialsReportsSettings.cashEftCollectedLabel}
           </div>
-          <div className="text-[18px] font-bold tracking-[-0.02em] text-[#0FA958] dark:text-[#2FE07D] mt-1">
+          <div className="text-[19px] font-bold tracking-[-0.02em] text-[#0FA958] dark:text-[#2FE07D] mt-1">
             {formatZAR(cashCollectedCents)}
           </div>
-          <div className="text-[11px] text-[#626A78] dark:text-[#8E96A4] mt-0.5">
+          <div className="text-[12px] text-[#626A78] dark:text-[#8E96A4] mt-0.5">
             {t.financialsReportsSettings.arrearsPrefix} {formatZAR(totalArrearsCents)}
           </div>
         </DSCard>
 
-        <DSCard className="p-3.5">
-          <div className="text-[11.5px] font-medium text-[#626A78] dark:text-[#98A1B2]">
+        <DSCard className="p-4">
+          <div className="text-[12.5px] font-medium text-[#626A78] dark:text-[#98A1B2]">
             {t.financialsReportsSettings.operatingExpensesLabel}
           </div>
-          <div className="text-[18px] font-bold tracking-[-0.02em] text-[#D97706] dark:text-[#FFC24B] mt-1">
+          <div className="text-[19px] font-bold tracking-[-0.02em] text-[#D97706] dark:text-[#FFC24B] mt-1">
             {formatZAR(totalExpensesCents)}
           </div>
-          <div className="text-[11px] text-[#626A78] dark:text-[#8E96A4] mt-0.5">
+          <div className="text-[12px] text-[#626A78] dark:text-[#8E96A4] mt-0.5">
             {t.financialsReportsSettings.ratesRepairsUtilitiesSub}
           </div>
         </DSCard>
 
-        <DSCard className="p-3.5">
-          <div className="text-[11.5px] font-medium text-[#626A78] dark:text-[#98A1B2]">
+        <DSCard className="p-4">
+          <div className="text-[12.5px] font-medium text-[#626A78] dark:text-[#98A1B2]">
             {t.financialsReportsSettings.depositsHeldLiabilityLabel}
           </div>
-          <div className="text-[18px] font-bold tracking-[-0.02em] text-[#0145F2] dark:text-[#68A2FF] mt-1">
+          <div className="text-[19px] font-bold tracking-[-0.02em] text-[#0145F2] dark:text-[#68A2FF] mt-1">
             {formatZAR(totalDepositLiabilitiesCents)}
           </div>
-          <div className="text-[11px] text-[#626A78] dark:text-[#8E96A4] mt-0.5">
+          <div className="text-[12px] text-[#626A78] dark:text-[#8E96A4] mt-0.5">
             {t.financialsReportsSettings.excludedFromRevenueSub}
           </div>
         </DSCard>
@@ -933,14 +933,14 @@ export const LanguageScreen: React.FC<{
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
+                    <span className="text-[15.5px] font-bold text-[#111318] dark:text-[#FFFFFF]">
                       {lang.englishName}
                     </span>
-                    <span className="text-[14px] font-semibold text-[#0145F2] dark:text-[#68A2FF]">
+                    <span className="text-[14.5px] font-semibold text-[#0145F2] dark:text-[#68A2FF]">
                       {lang.nativeName}
                     </span>
                   </div>
-                  <div className="text-[11.5px] text-[#626A78] dark:text-[#98A1B2] mt-0.5">
+                  <div className="text-[13px] text-[#626A78] dark:text-[#98A1B2] mt-0.5">
                     {lang.script === 'Ethiopic (Geʽez)'
                       ? t.financialsReportsSettings.ethiopicScriptDesc
                       : t.financialsReportsSettings.latinScriptDesc}{' '}
@@ -965,10 +965,10 @@ export const LanguageScreen: React.FC<{
 
       <div className="lg:col-span-5 space-y-4">
       <DSCard className="p-4 sm:p-5 space-y-1.5">
-        <div className="text-[13px] font-bold text-[#111318] dark:text-[#FFFFFF]">
+        <div className="text-[14px] font-bold text-[#111318] dark:text-[#FFFFFF]">
           {t.financialsReportsSettings.activeLanguageHeading} {currentLanguage.englishName} ({currentLanguage.nativeName})
         </div>
-        <p className="text-[12px] text-[#626A78] dark:text-[#98A1B2] leading-relaxed">
+        <p className="text-[13px] text-[#626A78] dark:text-[#98A1B2] leading-relaxed">
           {t.financialsReportsSettings.languagePersistenceDesc}
         </p>
       </DSCard>
@@ -976,15 +976,15 @@ export const LanguageScreen: React.FC<{
       {/* Translation Coverage & Native-Speaker Verification Report */}
       <DSCard className="p-4 sm:p-5 space-y-3">
         <div>
-          <h2 className="text-[15px] font-bold text-[#111318] dark:text-[#FFFFFF]">
+          <h2 className="text-[16px] font-bold text-[#111318] dark:text-[#FFFFFF]">
             {t.financialsReportsSettings.coverageReportTitle}
           </h2>
-          <p className="text-[12px] text-[#626A78] dark:text-[#98A1B2] mt-0.5">
+          <p className="text-[13px] text-[#626A78] dark:text-[#98A1B2] mt-0.5">
             {t.financialsReportsSettings.verifiedNativeReviewNote}
           </p>
         </div>
 
-        <div className="divide-y divide-[#EDF1F7] dark:divide-[#242932] text-[12px]">
+        <div className="divide-y divide-[#EDF1F7] dark:divide-[#242932] text-[13px]">
           {TRANSLATION_COVERAGE_REPORT.map((rep) => {
             const pct = rep.totalKeys > 0 ? Math.round((rep.translatedKeys / rep.totalKeys) * 100) : 100;
             return (
@@ -998,7 +998,7 @@ export const LanguageScreen: React.FC<{
                     label={`${pct}% (${rep.translatedKeys}/${rep.totalKeys})`}
                   />
                 </div>
-                <div className="text-[11px] text-[#626A78] dark:text-[#98A1B2]">
+                <div className="text-[12px] text-[#626A78] dark:text-[#98A1B2]">
                   {rep.unverifiedTerminologyNotes[0]}
                 </div>
               </div>
@@ -1007,11 +1007,11 @@ export const LanguageScreen: React.FC<{
         </div>
 
         {activeCoverage && activeCoverage.unverifiedKeysRequiringNativeReview > 0 && (
-          <div className="p-3 rounded-[14px] bg-[#FEF2D6]/60 dark:bg-[#3A2B12]/60 border border-[#F5A623]/30 text-[11.5px] text-[#A96B00] dark:text-[#FFC24B] space-y-1">
+          <div className="p-3 rounded-[14px] bg-[#FEF2D6]/60 dark:bg-[#3A2B12]/60 border border-[#F5A623]/30 text-[12.5px] text-[#A96B00] dark:text-[#FFC24B] space-y-1">
             <div className="font-bold">
               {t.financialsReportsSettings.coverageNativeReviewLabel} ({activeCoverage.unverifiedKeysRequiringNativeReview})
             </div>
-            <div className="text-[11px] space-y-1">
+            <div className="text-[12px] space-y-1">
               {activeCoverage.unverifiedTerminologyNotes.map((note, idx) => (
                 <div key={idx}>• {note}</div>
               ))}

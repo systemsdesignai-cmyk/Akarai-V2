@@ -57,6 +57,9 @@ jobs:
       - name: Multilingual tenant onboarding & communication regression tests
         run: npm run test:multilingual
 
+      - name: Mobile-first responsive & keyboard UX regression tests
+        run: npm run test:responsive
+
       - name: Build production bundle
         env:
           NODE_ENV: production
